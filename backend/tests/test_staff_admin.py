@@ -82,3 +82,15 @@ def test_admin_sees_inactive_branches_and_services(client, seeded, db_session):
     make_staff(db_session, "nurse@clinic.example.com", "nurse")
     nh = {"Authorization": f"Bearer {staff_token(client, 'nurse@clinic.example.com')}"}
     assert client.get(f"{API}/admin/branches", headers=nh).status_code == 403
+
+
+def test_admin_reset_and_deactivation_end_existing_sessions(client, seeded, db_session):
+    h = admin_h(client, db_session)
+    nurse = make_staff(db_session, "nurse@clinic.example.com", "nurse")
+    login = lambda: client.post(f"{API}/auth/staff/login", json={"email": "nurse@clinic.example.com", "password": "StaffPass123!"}).json()
+    one = login()
+    client.post(f"{API}/admin/staff/{nurse.staff_id}/reset-password", headers=h, json={"new_password": "BrandNewPass99"})
+    assert client.post(f"{API}/auth/refresh", json={"refresh_token": one["refresh_token"]}).status_code == 401
+    two = client.post(f"{API}/auth/staff/login", json={"email": "nurse@clinic.example.com", "password": "BrandNewPass99"}).json()
+    client.patch(f"{API}/admin/staff/{nurse.staff_id}", headers=h, json={"account_status": "inactive"})
+    assert client.post(f"{API}/auth/refresh", json={"refresh_token": two["refresh_token"]}).status_code == 401

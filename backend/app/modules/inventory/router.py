@@ -19,7 +19,7 @@ from app.modules.services.models import Service
 router = APIRouter(tags=["inventory"])
 
 STOCK_EDITORS = ("inventory_manager", "system_admin")
-STOCK_VIEWERS = ("inventory_manager", "clinic_manager", "nurse", "system_admin")
+STOCK_VIEWERS = ("inventory_manager", "clinic_manager", "nurse", "doctor", "system_admin")
 
 
 # ------------------------------------------------------------------ schemas

@@ -1,5 +1,6 @@
 import re
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -55,6 +56,8 @@ class LoginRequest(BaseModel):
 
 class TokenResponse(BaseModel):
     access_token: str
+    refresh_token: str | None = None
+    expires_in: int | None = None  # seconds until the access token stops working
     token_type: str = "bearer"
 
 
@@ -79,3 +82,19 @@ class PatientOut(BaseModel):
     phone: str
 
     model_config = {"from_attributes": True}
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class ResetRequest(BaseModel):
+    email: EmailStr
+    account_type: Literal["patient", "staff"] = "patient"
+
+
+class ResetConfirm(BaseModel):
+    email: EmailStr
+    account_type: Literal["patient", "staff"] = "patient"
+    code: str = Field(min_length=6, max_length=20)
+    new_password: str = Field(min_length=8, max_length=128)

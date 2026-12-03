@@ -8,7 +8,13 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://clinic:clinic_dev_pw@localhost:5432/clinicconnect"
     secret_key: str = "change-me-use-a-long-random-string"
-    access_token_minutes: int = 30
+    access_token_minutes: int = 15  # short, because the app renews it quietly with the refresh token
+    refresh_token_days: int = 14
+    password_reset_minutes: int = 30
+    login_max_failures: int = 5  # per email + address, then locked for the window below
+    login_ip_max_failures: int = 30  # per address across all emails
+    login_window_minutes: int = 15
+    reset_max_requests_per_hour: int = 3  # per email
     privacy_notice_version: str = "2026-11-v1"
     cors_origins: list[str] = ["http://localhost:5173"]
     # Development convenience: allow any localhost port (Flutter web picks a random one). Set to "" in production.

@@ -19,7 +19,7 @@ from app.modules.queue.models import QueueEntry
 router = APIRouter(tags=["queue"])
 
 FRONT_DESK = ("receptionist", "clinic_manager", "system_admin")
-QUEUE_VIEWERS = ("receptionist", "nurse", "clinic_manager", "system_admin")
+QUEUE_VIEWERS = ("receptionist", "nurse", "doctor", "clinic_manager", "system_admin")
 
 
 # ------------------------------------------------------------------ schemas
@@ -184,12 +184,54 @@ def branch_queue(
     return [to_staff_out(db, e) for e in entries]
 
 
+# ------------------------------------------------------------------ public waiting-room board
+
+
+class BoardTicket(BaseModel):
+    queue_number: int
+    status: str  # called or in_service
+
+
+class BoardOut(BaseModel):
+    branch_id: int
+    branch_name: str
+    serving: list[BoardTicket]  # newest call first
+    waiting: list[int]  # next queue numbers, in order
+    waiting_count: int
+    updated_at: datetime
+
+
+@router.get("/branches/{branch_id}/queue/board", response_model=BoardOut)
+def queue_board(branch_id: int, db: Session = Depends(get_db)):
+    """For the screen in the waiting room. Public on purpose, so a TV can show it without signing in.
+    It carries queue numbers only: no names, no services, nothing that identifies a patient."""
+    branch = _branch_or_404(db, branch_id)
+    today = now_local().date()
+    entries = db.scalars(
+        select(QueueEntry).where(
+            QueueEntry.branch_id == branch_id,
+            QueueEntry.queue_date == today,
+            QueueEntry.queue_status.in_(("waiting", "called", "in_service")),
+        )
+    ).all()
+    serving = sorted((e for e in entries if e.queue_status != "waiting"), key=lambda e: e.called_at or e.check_in_time, reverse=True)
+    waiting = sorted((e.queue_number for e in entries if e.queue_status == "waiting"))
+    return BoardOut(
+        branch_id=branch.branch_id,
+        branch_name=branch.branch_name,
+        serving=[BoardTicket(queue_number=e.queue_number, status=e.queue_status) for e in serving[:4]],
+        waiting=waiting[:10],
+        waiting_count=len(waiting),
+        updated_at=datetime.now().astimezone(),
+    )
+
+
 # ------------------------------------------------------------------ staff: run the queue
 
 
 @router.post("/branches/{branch_id}/queue/call-next", response_model=StaffQueueOut)
 def call_next_patient(
-    branch_id: int, db: Session = Depends(get_db), staff: Staff = Depends(require_roles("nurse")),
+    branch_id: int, db: Session = Depends(get_db), staff: Staff = Depends(require_roles("nurse", "doctor")),
 ):
     """FR-037"""
     _branch_or_404(db, branch_id)
@@ -204,10 +246,10 @@ def update_queue_status(
 ):
     """FR-038, FR-039"""
     entry = _entry_for_staff(db, staff, queue_id)
-    return to_staff_out(db, q.change_status(db, entry, data.status, staff.staff_id, is_nurse="nurse" in staff.role_names))
+    return to_staff_out(db, q.change_status(db, entry, data.status, staff.staff_id, is_nurse=bool({"nurse", "doctor"} & set(staff.role_names))))
 
 
 @router.post("/queue/{queue_id}/complete", response_model=StaffQueueOut)
-def complete_visit(queue_id: int, db: Session = Depends(get_db), staff: Staff = Depends(require_roles("nurse"))):
+def complete_visit(queue_id: int, db: Session = Depends(get_db), staff: Staff = Depends(require_roles("nurse", "doctor"))):
     entry = _entry_for_staff(db, staff, queue_id)
     return to_staff_out(db, q.complete_visit(db, entry, staff.staff_id))

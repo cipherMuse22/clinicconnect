@@ -14,6 +14,15 @@ from app.modules.admin.router import ROLE_NAMES
 from app.modules.branches.models import Branch
 
 
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    from app.modules.auth.router import reset_limits
+
+    reset_limits()
+    yield
+    reset_limits()
+
+
 @pytest.fixture()
 def db_session():
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)

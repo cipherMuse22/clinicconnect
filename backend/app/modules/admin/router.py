@@ -8,11 +8,22 @@ from app.core.deps import require_roles
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.modules.accounts.models import Role, Staff, StaffBranch, StaffRole
+from app.modules.auth import tokens as auth_tokens
 from app.modules.branches.models import Branch
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
-ROLE_NAMES = ["receptionist", "nurse", "clinic_manager", "inventory_manager", "system_admin"]
+ROLE_NAMES = ["receptionist", "nurse", "doctor", "clinic_manager", "inventory_manager", "system_admin"]
+
+
+def _role(db, name: str) -> Role:
+    """Fetch a role, creating it on first use so a newly added role needs no re-seed."""
+    role = db.scalar(select(Role).where(Role.role_name == name))
+    if role is None:
+        role = Role(role_name=name)
+        db.add(role)
+        db.flush()
+    return role
 
 
 class StaffCreate(BaseModel):
@@ -60,9 +71,7 @@ def create_staff(
         password_hash=hash_password(data.password),
     )
     for name in data.roles:
-        role = db.scalar(select(Role).where(Role.role_name == name))
-        if role is None:
-            raise HTTPException(500, f"Role {name} is not seeded; run scripts/seed.py")
+        role = _role(db, name)
         staff.roles.append(StaffRole(role=role))
     for bid in data.branch_ids:
         staff.branches.append(StaffBranch(branch_id=bid))
@@ -153,11 +162,13 @@ def update_staff(
     if data.account_status is not None and data.account_status != staff.account_status:
         staff.account_status = data.account_status
         changes["account_status"] = data.account_status
+        if data.account_status == "inactive":
+            auth_tokens.revoke_all_for(db, "staff", staff.staff_id)  # switch them off everywhere, not just at next login
     if data.roles is not None and set(data.roles) != set(staff.role_names):
         staff.roles.clear()
         db.flush()
         for name in dict.fromkeys(data.roles):
-            staff.roles.append(StaffRole(role=db.scalar(select(Role).where(Role.role_name == name))))
+            staff.roles.append(StaffRole(role=_role(db, name)))
         changes["roles"] = list(dict.fromkeys(data.roles))
     if data.branch_ids is not None and set(data.branch_ids) != set(staff.branch_ids):
         for bid in data.branch_ids:
@@ -188,6 +199,7 @@ def reset_staff_password(
     """An administrator sets a new password for someone who forgot theirs. The password itself is never logged."""
     staff = _get_staff_or_404(db, staff_id)
     staff.password_hash = hash_password(data.new_password)
+    auth_tokens.revoke_all_for(db, "staff", staff.staff_id)  # their old sessions end
     write_audit(db, actor_staff_id=admin.staff_id, action="staff.password_reset", entity_type="staff",
                 entity_id=staff.staff_id, details={"email": staff.email}, ip_address=_ip(request))
     db.commit()

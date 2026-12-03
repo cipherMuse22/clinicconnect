@@ -250,7 +250,7 @@ def branch_schedule(
     branch_id: int,
     day: date | None = Query(default=None, alias="date"),
     db: Session = Depends(get_db),
-    staff: Staff = Depends(require_roles("receptionist", "nurse", "clinic_manager", "system_admin")),
+    staff: Staff = Depends(require_roles("receptionist", "nurse", "doctor", "clinic_manager", "system_admin")),
 ):
     """Appointments for one branch on one day (defaults to today). Contains no clinical information."""
     if db.get(Branch, branch_id) is None:
