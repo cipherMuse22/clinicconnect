@@ -14,7 +14,12 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient({required this.tokenReader, required this.onUnauthorized})
+  ApiClient({
+    required this.tokenReader,
+    required this.refreshReader,
+    required this.onTokens,
+    required this.onUnauthorized,
+  })
       : _dio = Dio(BaseOptions(
           baseUrl: AppConfig.apiBaseUrl,
           connectTimeout: const Duration(seconds: 10),
@@ -30,7 +35,30 @@ class ApiClient {
 
   final Dio _dio;
   final String? Function() tokenReader;
+  final String? Function() refreshReader;
+  final void Function(String access, String? refresh) onTokens;
   final void Function() onUnauthorized;
+
+  // Several requests can find the access token expired at once. They share one refresh call,
+  // because each refresh token works only once.
+  Future<bool>? _refreshing;
+
+  Future<bool> _refresh() {
+    final rt = refreshReader();
+    if (rt == null) return Future.value(false);
+    return _refreshing ??= _doRefresh(rt).whenComplete(() => _refreshing = null);
+  }
+
+  Future<bool> _doRefresh(String refreshToken) async {
+    try {
+      final res = await Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl, connectTimeout: const Duration(seconds: 10)))
+          .post('/auth/refresh', data: {'refresh_token': refreshToken});
+      onTokens(res.data['access_token'] as String, res.data['refresh_token'] as String?);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
       _send(() => _dio.get(path, queryParameters: query));
@@ -43,13 +71,17 @@ class ApiClient {
     return Uint8List.fromList(List<int>.from(res as List));
   }
 
-  Future<dynamic> _send(Future<Response<dynamic>> Function() call) async {
+  Future<dynamic> _send(Future<Response<dynamic>> Function() call, {bool retried = false}) async {
     try {
       final res = await call();
       return res.data;
     } on DioException catch (e) {
       final status = e.response?.statusCode;
-      if (status == 401 && tokenReader() != null) onUnauthorized();
+      if (status == 401 && tokenReader() != null) {
+        // The access token probably just expired (they last 15 minutes). Renew it quietly and try once more.
+        if (!retried && await _refresh()) return _send(call, retried: true);
+        onUnauthorized();
+      }
       if (status == null) {
         throw ApiException('Cannot reach the server. Check your internet connection and that the API is running.');
       }

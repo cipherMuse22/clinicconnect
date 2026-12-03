@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/session.dart';
+import '../core/theme.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
 import 'book_service_screen.dart';
@@ -35,13 +36,25 @@ class BookBranchScreen extends StatelessWidget {
               itemBuilder: (context, i) {
                 final b = branches[i];
                 return Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.local_hospital),
-                    title: Text(b.name),
-                    subtitle: Text([if (b.address != null) b.address!, hoursSummary(b.hours)].join('\n')),
-                    isThreeLine: true,
-                    trailing: const Icon(Icons.chevron_right),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    hoverColor: kTeal.withValues(alpha: 0.04),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookServiceScreen(branch: b))),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const IconTile(icon: Icons.local_hospital_outlined),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(b.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: kNavy)),
+                            if (b.address != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(b.address!, style: const TextStyle(color: kMuted))),
+                            Padding(padding: const EdgeInsets.only(top: 6), child: Text(hoursSummary(b.hours), style: const TextStyle(color: kSubtle, fontSize: 12.5))),
+                          ]),
+                        ),
+                        const Icon(Icons.chevron_right, color: kSubtle),
+                      ]),
+                    ),
                   ),
                 );
               },

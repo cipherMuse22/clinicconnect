@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/session.dart';
+import '../core/theme.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
 import 'book_slot_screen.dart';
@@ -28,15 +29,32 @@ class BookServiceScreen extends StatelessWidget {
               itemBuilder: (context, i) {
                 final s = services[i];
                 final why = !s.available ? 'Currently unavailable' : (!s.inStock ? 'Temporarily out of supplies' : null);
-                return Card(
-                  child: ListTile(
-                    enabled: s.bookable,
-                    leading: const Icon(Icons.medical_services_outlined),
-                    title: Text(s.name),
-                    subtitle: Text([if (s.description != null && s.description!.isNotEmpty) s.description!, '${s.minutes} min', if (why != null) why].join('\n')),
-                    isThreeLine: true,
-                    trailing: s.bookable ? const Icon(Icons.chevron_right) : null,
-                    onTap: s.bookable ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookSlotScreen(branchId: branch.id, branchName: branch.name, service: s))) : null,
+                return Opacity(
+                  opacity: s.bookable ? 1 : 0.55,
+                  child: Card(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      hoverColor: kTeal.withValues(alpha: 0.04),
+                      onTap: s.bookable ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookSlotScreen(branchId: branch.id, branchName: branch.name, service: s))) : null,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const IconTile(icon: Icons.medical_services_outlined),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: kNavy)),
+                              if (s.description != null && s.description!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(s.description!, style: const TextStyle(color: kMuted))),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(why ?? '${s.minutes} min', style: TextStyle(color: why == null ? kSubtle : Colors.orange.shade800, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              ),
+                            ]),
+                          ),
+                          if (s.bookable) const Icon(Icons.chevron_right, color: kSubtle),
+                        ]),
+                      ),
+                    ),
                   ),
                 );
               },

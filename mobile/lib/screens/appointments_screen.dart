@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/session.dart';
+import '../core/theme.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
 import 'appointment_detail_screen.dart';
@@ -50,12 +51,26 @@ class _List extends StatelessWidget {
             itemBuilder: (context, i) {
               final a = items[i];
               return Card(
-                child: ListTile(
-                  title: Text(a.serviceName),
-                  subtitle: Text('${prettyDate(a.date)}, ${a.start}\n${a.branchName}'),
-                  isThreeLine: true,
-                  trailing: StatusChip(label: a.statusLabel, status: a.status),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  hoverColor: kTeal.withValues(alpha: 0.04),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppointmentDetailScreen(appointment: a))).then((_) => reload()),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(children: [
+                      DateBadge(iso: a.date),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(a.serviceName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: kNavy)),
+                          const SizedBox(height: 2),
+                          Text('${a.start}  -  ${a.branchName}', style: const TextStyle(color: kMuted)),
+                          const SizedBox(height: 8),
+                          StatusChip(label: a.statusLabel, status: a.status),
+                        ]),
+                      ),
+                    ]),
+                  ),
                 ),
               );
             },

@@ -62,7 +62,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'password': _password.text,
         'consent': true,
       });
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      // Back to the sign-in screen, which now shows the success message with the email filled in.
+      if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) showMessage(context, errorText(e));
     } finally {

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/session.dart';
+import '../core/theme.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
 
@@ -78,7 +79,7 @@ class _BookSlotScreenState extends State<BookSlotScreen> {
       appBar: AppBar(title: Text(widget.rescheduleId != null ? 'Choose a new time' : widget.service.name)),
       body: Column(children: [
         SizedBox(
-          height: 78,
+          height: 92,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.all(12),
@@ -86,18 +87,29 @@ class _BookSlotScreenState extends State<BookSlotScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (context, i) {
               final d = _dates[i];
-              return ChoiceChip(
-                selected: d == _selected,
-                label: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(DateFormat('EEE').format(d), style: const TextStyle(fontSize: 11)),
-                  Text(DateFormat('d MMM').format(d), style: const TextStyle(fontWeight: FontWeight.bold)),
-                ]),
-                onSelected: _busy
-                    ? null
-                    : (_) => setState(() {
-                          _selected = d;
-                          _fetch();
-                        }),
+              final sel = d == _selected;
+              return Material(
+                color: sel ? kTeal : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _busy
+                      ? null
+                      : () => setState(() {
+                            _selected = d;
+                            _fetch();
+                          }),
+                  child: Container(
+                    width: 58,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? kTeal : kBorder)),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(DateFormat('EEE').format(d).toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: sel ? Colors.white70 : kMuted)),
+                      const SizedBox(height: 2),
+                      Text('${d.day}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: sel ? Colors.white : kNavy)),
+                      Text(DateFormat('MMM').format(d), style: TextStyle(fontSize: 11, color: sel ? Colors.white70 : kMuted)),
+                    ]),
+                  ),
+                ),
               );
             },
           ),
@@ -115,9 +127,25 @@ class _BookSlotScreenState extends State<BookSlotScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Wrap(spacing: 10, runSpacing: 10, children: [
                   for (final s in slots)
-                    ActionChip(
-                      label: Text(s.available ? s.start : '${s.start} full'),
-                      onPressed: (s.available && !_busy) ? () => _choose(s) : null,
+                    Opacity(
+                      opacity: s.available ? 1 : 0.45,
+                      child: Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: (s.available && !_busy) ? () => _choose(s) : null,
+                          child: Container(
+                            width: 92,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: s.available ? kTeal.withValues(alpha: 0.5) : kBorder)),
+                            child: Column(children: [
+                              Text(s.start, style: TextStyle(fontWeight: FontWeight.w700, color: s.available ? kNavy : kMuted)),
+                              if (!s.available) const Text('Full', style: TextStyle(fontSize: 11, color: kSubtle)),
+                            ]),
+                          ),
+                        ),
+                      ),
                     ),
                 ]),
               );

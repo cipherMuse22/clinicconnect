@@ -11,6 +11,9 @@ String prettyDate(String iso) {
   return d == null ? iso : DateFormat('EEE d MMM yyyy').format(d);
 }
 
+/// How queue numbers are shown on screens: 4 -> "A-004".
+String ticketLabel(int n) => 'A-${n.toString().padLeft(3, '0')}';
+
 String isoDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
 class Profile {

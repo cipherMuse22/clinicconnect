@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../core/session.dart';
+import '../core/theme.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
 
@@ -77,41 +78,52 @@ class _QueueScreenState extends State<QueueScreen> {
 
   Widget _content(BuildContext context, QueueStatus q) {
     final called = q.status == 'called';
-    final scheme = Theme.of(context).colorScheme;
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView(padding: const EdgeInsets.all(24), children: [
-        Text(q.branchName, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
-        Text(q.serviceName, textAlign: TextAlign.center),
-        const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 28),
-          decoration: BoxDecoration(color: called ? Colors.orange.shade100 : scheme.primaryContainer, borderRadius: BorderRadius.circular(20)),
-          child: Column(children: [
-            const Text('Your number'),
-            Text('${q.number}', style: Theme.of(context).textTheme.displayLarge?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            StatusChip(label: q.statusLabel, status: q.status),
-          ]),
-        ),
-        const SizedBox(height: 24),
+      child: ListView(padding: const EdgeInsets.all(20), children: [
+        Text(q.branchName, textAlign: TextAlign.center, style: const TextStyle(color: kNavy, fontSize: 17, fontWeight: FontWeight.w700)),
+        Text(q.serviceName, textAlign: TextAlign.center, style: const TextStyle(color: kMuted)),
+        const SizedBox(height: 20),
+        TicketCard(q: q, large: true),
+        const SizedBox(height: 16),
+        JourneyTracker(status: q.status),
+        const SizedBox(height: 16),
         if (called)
-          const Card(child: ListTile(leading: Icon(Icons.campaign), title: Text('It is your turn'), subtitle: Text('Please go to the nurse now.')))
+          const SizedBox.shrink()
         else if (q.status == 'waiting') ...[
-          Card(child: ListTile(leading: const Icon(Icons.groups), title: Text('${q.peopleAhead} ${q.peopleAhead == 1 ? 'person' : 'people'} ahead of you'))),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.timer_outlined),
-              title: Text('About ${q.waitMinutes} minutes'),
-              subtitle: q.note.isEmpty ? null : Text(q.note),
-            ),
-          ),
+          Row(children: [
+            Expanded(child: _Stat(icon: Icons.groups_outlined, value: '${q.peopleAhead}', label: q.peopleAhead == 1 ? 'person ahead' : 'people ahead')),
+            const SizedBox(width: 12),
+            Expanded(child: _Stat(icon: Icons.timer_outlined, value: '~${q.waitMinutes}', label: 'minutes')),
+          ]),
+          if (q.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(q.note, textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 13))),
         ],
-        const SizedBox(height: 8),
-        Text('Reference ${q.reference}', textAlign: TextAlign.center, style: TextStyle(color: scheme.outline)),
+        const SizedBox(height: 20),
+        Text('Reference ${q.reference}', textAlign: TextAlign.center, style: const TextStyle(color: kMuted)),
         const SizedBox(height: 4),
-        Text('Updates automatically every 15 seconds.', textAlign: TextAlign.center, style: TextStyle(color: scheme.outline, fontSize: 12)),
+        const Text('Updates automatically every 15 seconds.', textAlign: TextAlign.center, style: TextStyle(color: kSubtle, fontSize: 12)),
       ]),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.icon, required this.value, required this.label});
+  final IconData icon;
+  final String value, label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [
+          Icon(icon, color: kTeal),
+          const SizedBox(height: 6),
+          Text(value, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: kNavy)),
+          Text(label, style: const TextStyle(color: kMuted, fontSize: 13)),
+        ]),
+      ),
     );
   }
 }
