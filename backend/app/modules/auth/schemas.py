@@ -2,10 +2,41 @@ import re
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 PHONE_RE = re.compile(r"^\+?\d{9,15}$")
 ID_RE = re.compile(r"^[A-Za-z0-9]{6,20}$")
+
+
+def luhn_ok(digits: str) -> bool:
+    """Luhn check used by South African ID numbers (13th digit)."""
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        d = int(ch)
+        if i % 2 == 1:
+            d *= 2
+            if d > 9:
+                d -= 9
+        total += d
+    return total % 10 == 0
+
+
+def check_sa_id(id_number: str, dob: date) -> None:
+    """A 13-digit number is treated as a South African ID and fully checked. Anything else is a passport number."""
+    if not (id_number.isdigit() and len(id_number) == 13):
+        return
+    yy, mm, dd = int(id_number[0:2]), int(id_number[2:4]), int(id_number[4:6])
+    try:
+        # the ID holds only two year digits, so try both centuries
+        date(2000 + yy, mm, dd)
+    except ValueError:
+        raise ValueError("This is not a valid South African ID number (the date part is wrong)")
+    if id_number[10] not in "01":
+        raise ValueError("This is not a valid South African ID number")
+    if not luhn_ok(id_number):
+        raise ValueError("This is not a valid South African ID number (check the digits)")
+    if (dob.year % 100, dob.month, dob.day) != (yy, mm, dd):
+        raise ValueError("The date of birth does not match the ID number")
 
 
 class PatientRegister(BaseModel):
@@ -25,6 +56,11 @@ class PatientRegister(BaseModel):
         if not ID_RE.match(v):
             raise ValueError("ID or passport number must be 6 to 20 letters or digits")
         return v.upper()
+
+    @model_validator(mode="after")
+    def check_id_matches_dob(self):
+        check_sa_id(self.id_number, self.date_of_birth)
+        return self
 
     @field_validator("phone")
     @classmethod
@@ -97,4 +133,9 @@ class ResetConfirm(BaseModel):
     email: EmailStr
     account_type: Literal["patient", "staff"] = "patient"
     code: str = Field(min_length=6, max_length=20)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class ChangePassword(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=8, max_length=128)

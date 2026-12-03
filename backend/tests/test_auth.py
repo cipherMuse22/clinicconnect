@@ -61,6 +61,16 @@ def test_membership_requires_login_and_returns_own_data(client):
 
 def test_two_patients_get_different_memberships(client):
     a = register(client).json()["membership"]
-    b = register(client, email="b@example.com", phone="0821111111", id_number="8001015009087").json()["membership"]
+    b = register(client, email="b@example.com", phone="0821111111", id_number="8001015009087", date_of_birth="1980-01-01").json()["membership"]
     assert a["membership_number"] != b["membership_number"]
     assert a["qr_token"] != b["qr_token"]
+
+
+def test_sa_id_must_be_valid_and_match_birth_date(client):
+    assert register(client, id_number="9001015800087").status_code == 422  # fails the check digit
+    assert register(client, id_number="9013325800088").status_code == 422  # impossible date inside the ID
+    assert register(client, id_number="8001015009087").status_code == 422  # valid ID, but not born on 1990-01-01
+
+
+def test_passport_numbers_are_still_accepted(client):
+    assert register(client, id_number="A1234567", email="pp@example.com", phone="0823334444").status_code == 201

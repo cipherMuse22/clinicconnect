@@ -70,7 +70,7 @@ def staff_token(client, email: str, password: str = "StaffPass123!") -> str:
 PATIENT = {
     "first_name": "Thandi",
     "last_name": "Nkosi",
-    "id_number": "9001015800087",
+    "id_number": "9001015800088",
     "date_of_birth": "1990-01-01",
     "email": "Thandi@Example.com",
     "phone": "+27 82 123 4567",

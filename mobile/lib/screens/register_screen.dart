@@ -71,6 +71,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  /// A 13-digit number is checked as a South African ID: real date, check digit, and it must match the date of birth.
+  /// Anything else is accepted as a passport number. The server repeats the same check.
+  String? _idCheck(String? v) {
+    final id = (v ?? '').trim();
+    if (id.isEmpty) return 'Required';
+    if (id.length < 6) return 'Enter your 13-digit ID or passport number';
+    if (!RegExp(r'^\d{13}$').hasMatch(id)) return null;
+    final yy = int.parse(id.substring(0, 2));
+    final mm = int.parse(id.substring(2, 4));
+    final dd = int.parse(id.substring(4, 6));
+    final d = DateTime(2000 + yy, mm, dd);
+    if (d.month != mm || d.day != dd) return 'This ID has an impossible date';
+    if (id[10] != '0' && id[10] != '1') return 'This is not a valid ID number';
+    var sum = 0;
+    for (var i = 0; i < 13; i++) {
+      var digit = int.parse(id[12 - i]);
+      if (i.isOdd) {
+        digit *= 2;
+        if (digit > 9) digit -= 9;
+      }
+      sum += digit;
+    }
+    if (sum % 10 != 0) return 'This ID number is not valid. Check the digits';
+    if (_dob.text.length >= 10) {
+      final y = int.tryParse(_dob.text.substring(0, 4));
+      final m = int.tryParse(_dob.text.substring(5, 7));
+      final day = int.tryParse(_dob.text.substring(8, 10));
+      if (y == null || y % 100 != yy || m != mm || day != dd) return 'The date of birth does not match the ID number';
+    }
+    return null;
+  }
+
   String? _required(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
 
   @override
@@ -87,7 +119,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 12),
               TextFormField(controller: _last, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Last name'), validator: _required),
               const SizedBox(height: 12),
-              TextFormField(controller: _idNumber, decoration: const InputDecoration(labelText: 'ID or passport number'), validator: _required),
+              TextFormField(controller: _idNumber, decoration: const InputDecoration(labelText: 'ID or passport number'), keyboardType: TextInputType.text, validator: _idCheck),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _dob,
