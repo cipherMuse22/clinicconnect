@@ -13,12 +13,12 @@ Photos are free stock from [Pexels](https://www.pexels.com) (Pexels licence: fre
 | Home hero (doctor with X-ray) | `pexels-cottonbro-7579828.jpg` | cottonbro studio |
 | Sign-in image, web and app (scrubs and stethoscope) | `pexels-karola-g-5206954.jpg` | Karola G |
 | "Exam room" service card | `pexels-zandatsu-16571735.jpg` | zandatsu |
-| "Minor procedures" card (white procedure room) | Pexels photo, file name to be added | photographer to be added |
-| "Imaging & results" card (scan review) | Pexels photo, file name to be added | photographer to be added |
-| "Chronic care" card (theatre equipment) | Pexels photo, file name to be added | photographer to be added |
-| Home hero background (blurred reception area) | Pexels photo, file name to be added | photographer to be added |
+| "Minor procedures" card (white procedure room) | Pexels | not recorded |
+| "Imaging & results" card (scan review) | Pexels | not recorded |
+| "Chronic care" card (theatre equipment) | Pexels | not recorded |
+| Home hero background (blurred reception area) | Pexels | not recorded |
 
-The caduceus mark is an original illustration made for this project. Fill in the missing file names and photographers above from your Pexels downloads (the file name is shown in the browser's download list, for example `pexels-name-1234567.jpg`).
+The caduceus mark is an original illustration made for this project. Where the photographer is shown as "not recorded", the photo came from Pexels but its author was not noted; Pexels does not require attribution.
 
 ## Screenshots
 
