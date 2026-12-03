@@ -30,3 +30,18 @@ services:
         sync: false   # you choose a strong password
       - key: CLINIC_TIMEZONE
         value: Africa/Johannesburg
+
+  # The website (static files built by Vite)
+  - type: web
+    name: clinicconnect-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://clinicconnect-api-vz13.onrender.com/api/v1
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

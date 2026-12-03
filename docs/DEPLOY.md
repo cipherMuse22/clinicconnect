@@ -1,6 +1,6 @@
 # Deploying ClinicConnect (free tier)
 
-API + database on **Render**, website on **Vercel**. Demo only: free tiers sleep when idle, so the first request after a quiet spell takes ~30-60 seconds.
+API, database and website all on **Render** (a Vercel option also works via web/vercel.json). Demo only: free tiers sleep when idle, so the first request after a quiet spell takes ~30-60 seconds.
 
 ## 1. API and database (Render)
 1. Push the repo to GitHub.
