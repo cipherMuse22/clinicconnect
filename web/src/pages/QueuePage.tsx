@@ -1,15 +1,16 @@
 import { FormEvent, useState } from "react";
 
-import { api, QueueRow, shortTime, todayIso } from "../api";
+import { api, QueueRow, shortTime, ticket, todayIso } from "../api";
 import { useAuth } from "../auth";
-import { Badge, Card, ErrorBox, errText, Loading, Modal, PageHeader, useAsync } from "../ui";
+import { Icon } from "../icons";
+import { Avatar, Badge, Card, Empty, ErrorBox, errText, Loading, Modal, Num, useAsync } from "../ui";
 
 export default function QueuePage() {
-  const { branchId, has } = useAuth();
+  const { branchId, has, me } = useAuth();
   const [msg, setMsg] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
   const [ref, setRef] = useState("");
-  const isNurse = has("nurse");
+  const isNurse = has("nurse", "doctor");
   const isFront = has("receptionist", "clinic_manager", "system_admin");
 
   // Refreshes by itself every 10 seconds so the room stays up to date.
@@ -33,56 +34,136 @@ export default function QueuePage() {
   }
 
   const rows = q.data ?? [];
-  const waiting = rows.filter((r) => r.queue_status === "waiting").length;
+  const waiting = rows.filter((r) => r.queue_status === "waiting");
+  const serving = rows.filter((r) => r.queue_status === "called" || r.queue_status === "in_service").sort((a, b) => b.queue_number - a.queue_number);
+  const done = rows.filter((r) => r.queue_status === "completed").length;
+  const hero = serving[0];
+  const longest = waiting.reduce((m, r) => Math.max(m, r.estimated_wait_minutes), 0);
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const summary =
+    waiting.length === 0
+      ? hero ? "No one is waiting. Finish the current visit and you are clear." : "The queue is clear. Check-ins will appear here as they arrive."
+      : `${waiting.length === 1 ? "1 patient is" : `${waiting.length} patients are`} waiting. Next up is ${ticket(waiting[0].queue_number)}.`;
 
   return (
     <>
-      <PageHeader title="Today's queue">
-        {isNurse && (
-          <button className="primary" onClick={() => act(() => api.post(`/branches/${branchId}/queue/call-next`), "Next patient called.")} disabled={waiting === 0}>
-            Call next ({waiting} waiting)
-          </button>
+      {msg && <div className="notice" role="status">{msg}</div>}
+
+      <header className="briefing">
+        <div>
+          <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+          <h1>{greeting}{me?.first_name ? `, ${me.first_name}` : ""}.</h1>
+          <p className="muted">{summary}</p>
+        </div>
+        <dl className="figures">
+          <div><dt>Waiting</dt><dd><Num value={waiting.length} /></dd></div>
+          <div><dt>Seen today</dt><dd><Num value={done} /></dd></div>
+          <div><dt>Longest wait</dt><dd><Num value={longest} /><small>min</small></dd></div>
+        </dl>
+      </header>
+
+      <div className={isFront ? "split" : ""}>
+        <section className={`stage ${hero?.queue_status === "called" ? "is-called" : ""}`} aria-live="polite">
+          <div className="stage-top">
+            <span className="eyebrow light"><span className="live-dot" /> Now serving</span>
+            {hero && <Badge status={hero.queue_status} />}
+          </div>
+          <div className="stage-main">
+            <div key={hero ? `${hero.queue_id}-${hero.queue_status}` : "none"} className={`stage-ticket ${hero ? "" : "idle"}`}>{hero ? ticket(hero.queue_number) : "--"}</div>
+            <div className="stage-info">
+              {hero ? (
+                <>
+                  <strong>{hero.patient_name}</strong>
+                  <span>{hero.service_name}</span>
+                </>
+              ) : (
+                <>
+                  <strong>{waiting.length > 0 ? "Ready for the next patient" : "No one in the queue"}</strong>
+                  <span>{waiting.length > 0 ? `${waiting.length} waiting, next is ${ticket(waiting[0].queue_number)}` : "New check-ins will appear here."}</span>
+                </>
+              )}
+            </div>
+          </div>
+          {isNurse && (
+            <div className="stage-actions">
+              <button className="primary" onClick={() => act(() => api.post(`/branches/${branchId}/queue/call-next`), "Next patient called.")} disabled={waiting.length === 0}>
+                <Icon name="megaphone" size={16} /> Call next{waiting.length > 0 && ` (${ticket(waiting[0].queue_number)})`}
+              </button>
+              {hero?.queue_status === "called" && (
+                <button onClick={() => act(() => api.patch(`/queue/${hero.queue_id}/status`, { status: "in_service" }))}>Start visit</button>
+              )}
+              {hero?.queue_status === "in_service" && (
+                <button className="primary" onClick={() => act(() => api.post(`/queue/${hero.queue_id}/complete`), "Visit completed.")}><Icon name="check" size={16} /> Complete visit</button>
+              )}
+            </div>
+          )}
+        </section>
+
+        {isFront && (
+          <section className="card checkin">
+            <h3>Check in a patient</h3>
+            <p className="muted">Type the reference from the patient's booking, or let them scan the clinic QR code in the app.</p>
+            <form onSubmit={checkIn}>
+              <input aria-label="Appointment reference" placeholder="APT-5SCT9FGU" value={ref} onChange={(e) => setRef(e.target.value)} required />
+              <button className="primary">Check in</button>
+            </form>
+            <div><button className="sm" onClick={() => setShowQr(true)}><Icon name="monitor" size={16} /> Show check-in QR</button></div>
+          </section>
         )}
-        {isFront && <button onClick={() => setShowQr(true)}>Show clinic QR</button>}
-      </PageHeader>
+      </div>
 
-      {msg && <div className="notice">{msg}</div>}
-
-      {isFront && (
-        <Card title="Check in a patient at the desk">
-          <form className="row" onSubmit={checkIn}>
-            <input placeholder="Appointment reference, e.g. APT-5SCT9FGU" value={ref} onChange={(e) => setRef(e.target.value)} required style={{ minWidth: 300 }} />
-            <button className="primary">Check in</button>
-          </form>
-        </Card>
+      {waiting.length > 0 && (
+        <section className="lane" aria-label="Waiting patients">
+          <div className="lane-head">
+            <h3>Up next</h3>
+            <span className="muted small">{waiting.length} waiting</span>
+          </div>
+          <div className="lane-track">
+            {waiting.slice(0, 14).map((r, i) => (
+              <article key={r.queue_id} className={`tkt ${i === 0 ? "first" : ""}`} style={{ animationDelay: `${i * 45}ms` }}>
+                <div className="tkt-main">
+                  <span className="tkt-num">{ticket(r.queue_number)}</span>
+                  {i === 0 && <span className="tkt-tag">Next</span>}
+                </div>
+                <div className="tkt-cut" aria-hidden="true" />
+                <div className="tkt-body">
+                  <strong>{r.patient_name}</strong>
+                  <span>{r.service_name}</span>
+                  <em>~{r.estimated_wait_minutes} min</em>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
 
-      <Card>
+      <Card title="Today's visits" actions={<span className="muted small">Updates every 10 seconds</span>}>
         {q.loading && !q.data ? (
           <Loading />
         ) : q.error && !q.data ? (
           <ErrorBox message={q.error} onRetry={() => void q.reload()} />
         ) : rows.length === 0 ? (
-          <p className="muted">Nobody has checked in yet today.</p>
+          <Empty icon="queue" title="Nobody has checked in yet">Patients appear here as soon as they check in at the desk or with the app.</Empty>
         ) : (
           <table>
             <thead>
-              <tr><th>#</th><th>Patient</th><th>Service</th><th>Booked</th><th>Arrived</th><th>Status</th><th></th></tr>
+              <tr><th>Ticket</th><th>Patient</th><th>Service</th><th>Booked</th><th>Arrived</th><th>Est. wait</th><th>Status</th><th></th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.queue_id}>
-                  <td><strong>{r.queue_number}</strong></td>
-                  <td>{r.patient_name}<div className="muted small">{r.appointment_reference}</div></td>
+                  <td><span className="ticket">{ticket(r.queue_number)}</span></td>
+                  <td><span className="person"><Avatar name={r.patient_name} /><span>{r.patient_name}<small className="muted">{r.appointment_reference}</small></span></span></td>
                   <td>{r.service_name}</td>
                   <td>{shortTime(r.appointment_time)}</td>
                   <td>{new Date(r.check_in_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
+                  <td>{r.queue_status === "waiting" ? `${r.estimated_wait_minutes} min` : "-"}</td>
                   <td><Badge status={r.queue_status} /></td>
                   <td className="actions">
-                    {isNurse && r.queue_status === "called" && <button onClick={() => act(() => api.patch(`/queue/${r.queue_id}/status`, { status: "in_service" }))}>Start visit</button>}
-                    {isNurse && r.queue_status === "in_service" && <button className="primary" onClick={() => act(() => api.post(`/queue/${r.queue_id}/complete`), "Visit completed.")}>Complete</button>}
                     {(r.queue_status === "waiting" || r.queue_status === "called") && isFront && (
-                      <button className="danger" onClick={() => window.confirm(`Skip ${r.patient_name}?`) && act(() => api.patch(`/queue/${r.queue_id}/status`, { status: "skipped" }))}>Skip</button>
+                      <button className="danger sm" onClick={() => window.confirm(`Skip ${r.patient_name}?`) && act(() => api.patch(`/queue/${r.queue_id}/status`, { status: "skipped" }))}>Skip</button>
                     )}
                   </td>
                 </tr>
@@ -101,7 +182,9 @@ function QrModal({ branchId, onClose }: { branchId: number; onClose: () => void 
   const qr = useAsync(() => api.blobUrl(`/branches/${branchId}/check-in-qr.png`), [branchId]);
   return (
     <Modal title="Scan to check in" onClose={onClose}>
-      {qr.loading ? <Loading /> : qr.error ? <ErrorBox message={qr.error} /> : <img src={qr.data!} alt="Clinic check-in QR code" style={{ width: 320, maxWidth: "100%" }} />}
+      <div className="qr-wrap">
+        {qr.loading ? <Loading /> : qr.error ? <ErrorBox message={qr.error} /> : <img src={qr.data!} alt="Clinic check-in QR code" />}
+      </div>
       <p className="muted small">Patients scan this in the ClinicConnect app. The code changes every day, so show it from here instead of printing it.</p>
     </Modal>
   );

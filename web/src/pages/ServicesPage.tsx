@@ -10,10 +10,9 @@ export default function ServicesPage() {
 
   return (
     <>
-      <PageHeader title="Services">
+      <PageHeader title="Services" description="Everything the clinic group offers. Each branch chooses which of these it provides under Branches.">
         <button className="primary" onClick={() => setEditing("new")}>Add service</button>
       </PageHeader>
-      <p className="muted small">This is the list of everything the clinic group offers. Each branch chooses which of these it provides under Branches.</p>
       {msg && <div className="notice">{msg}</div>}
       <Card>
         {list.loading ? <Loading /> : list.error ? <ErrorBox message={list.error} onRetry={() => void list.reload()} /> : (

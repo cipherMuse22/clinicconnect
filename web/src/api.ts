@@ -1,10 +1,18 @@
 export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1";
 
 const TOKEN_KEY = "cc_staff_token";
+const REFRESH_KEY = "cc_staff_refresh";
 export const tokenStore = {
   get: () => sessionStorage.getItem(TOKEN_KEY),
-  set: (t: string) => sessionStorage.setItem(TOKEN_KEY, t),
-  clear: () => sessionStorage.removeItem(TOKEN_KEY),
+  refresh: () => sessionStorage.getItem(REFRESH_KEY),
+  set: (access: string, refresh?: string | null) => {
+    sessionStorage.setItem(TOKEN_KEY, access);
+    if (refresh) sessionStorage.setItem(REFRESH_KEY, refresh);
+  },
+  clear: () => {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(REFRESH_KEY);
+  },
 };
 
 export class ApiError extends Error {
@@ -32,7 +40,39 @@ function detailText(body: unknown): string | null {
   return null;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, query?: Record<string, string | number | undefined>): Promise<T> {
+interface TokenPair {
+  access_token: string;
+  refresh_token?: string | null;
+}
+
+// Sign-in, refresh, logout and reset calls never trigger a refresh. /auth/staff/me does.
+const NO_REFRESH = /^\/auth\/(staff\/login|login|register|refresh|logout|password-reset)/;
+
+// Several requests can hit "expired" at the same moment. They share one refresh call, because every
+// refresh token works only once.
+let refreshing: Promise<boolean> | null = null;
+function refreshTokens(): Promise<boolean> {
+  const refresh = tokenStore.refresh();
+  if (!refresh) return Promise.resolve(false);
+  refreshing ??= fetch(`${API_URL}/auth/refresh`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ refresh_token: refresh }),
+  })
+    .then(async (res) => {
+      if (!res.ok) return false;
+      const t = (await res.json()) as TokenPair;
+      tokenStore.set(t.access_token, t.refresh_token);
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+async function request<T>(method: string, path: string, body?: unknown, query?: Record<string, string | number | undefined>, retried = false): Promise<T> {
   const url = new URL(API_URL + path);
   Object.entries(query ?? {}).forEach(([k, v]) => v !== undefined && v !== "" && url.searchParams.set(k, String(v)));
   const headers: Record<string, string> = { accept: "application/json" };
@@ -45,9 +85,12 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
   } catch {
     throw new ApiError("Cannot reach the server. Is the API running?", 0);
   }
+  if (res.status === 401 && token && !retried && !NO_REFRESH.test(path) && (await refreshTokens())) {
+    return request<T>(method, path, body, query, true); // the access token had just expired; try again with the new one
+  }
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    if (res.status === 401 && token) onUnauthorized();
+    if (res.status === 401 && token && !NO_REFRESH.test(path)) onUnauthorized();
     throw new ApiError(detailText(data) ?? `Request failed (${res.status})`, res.status);
   }
   if (res.status === 204) return undefined as T;
@@ -62,15 +105,15 @@ export const api = {
   del: <T>(path: string) => request<T>("DELETE", path),
   /** For images such as the clinic check-in QR code (they need the login header, so <img src> will not do). */
   async blobUrl(path: string): Promise<string> {
-    const token = tokenStore.get();
-    const res = await fetch(API_URL + path, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+    let res = await fetch(API_URL + path, { headers: { authorization: `Bearer ${tokenStore.get() ?? ""}` } });
+    if (res.status === 401 && (await refreshTokens())) res = await fetch(API_URL + path, { headers: { authorization: `Bearer ${tokenStore.get() ?? ""}` } });
     if (!res.ok) throw new ApiError(`Could not load image (${res.status})`, res.status);
     return URL.createObjectURL(await res.blob());
   },
 };
 
 // ---------- types (match the FastAPI schemas) ----------
-export type Role = "receptionist" | "nurse" | "clinic_manager" | "inventory_manager" | "system_admin";
+export type Role = "receptionist" | "nurse" | "doctor" | "clinic_manager" | "inventory_manager" | "system_admin";
 
 export interface Me {
   staff_id: number;
@@ -119,6 +162,7 @@ export interface BranchServiceRow {
 export const ALL_ROLES: { value: Role; label: string }[] = [
   { value: "receptionist", label: "Receptionist" },
   { value: "nurse", label: "Nurse" },
+  { value: "doctor", label: "Doctor" },
   { value: "clinic_manager", label: "Clinic manager" },
   { value: "inventory_manager", label: "Inventory manager" },
   { value: "system_admin", label: "System admin" },
@@ -243,4 +287,15 @@ export interface AuditPage {
 
 export const shortTime = (t: string) => t.slice(0, 5);
 export const todayIso = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in the browser's timezone
+export const ticket = (n: number) => `A-${String(n).padStart(3, "0")}`; // how queue numbers are shown on screens
+export const initials = (name: string) => name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+export interface Board {
+  branch_id: number;
+  branch_name: string;
+  serving: { queue_number: number; status: string }[];
+  waiting: number[];
+  waiting_count: number;
+  updated_at: string;
+}

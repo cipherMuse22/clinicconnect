@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react";
 
 import { ALL_ROLES, api, Branch, Role, StaffRow } from "../api";
 import { useAuth } from "../auth";
-import { Badge, Card, ErrorBox, errText, Loading, Modal, PageHeader, useAsync } from "../ui";
+import { Badge, Card, ErrorBox, errText, Loading, Modal, PageHeader, useAsync, Avatar } from "../ui";
 
 export default function StaffPage() {
   const { me } = useAuth();
@@ -33,14 +33,13 @@ export default function StaffPage() {
             <tbody>
               {staff.data?.map((s) => (
                 <tr key={s.staff_id}>
-                  <td>{s.first_name} {s.last_name}<div className="muted small">{s.email}</div></td>
+                  <td><span className="person"><Avatar name={`${s.first_name} ${s.last_name}`} /><span>{s.first_name} {s.last_name}{s.staff_id === me?.staff_id && <span className="muted"> (you)</span>}<small>{s.email}</small></span></span></td>
                   <td>{s.role_names.map((r) => ALL_ROLES.find((x) => x.value === r)?.label ?? r).join(", ")}</td>
                   <td>{s.role_names.includes("system_admin") ? <span className="muted">All</span> : s.branch_ids.map(branchName).join(", ") || <span className="muted">None</span>}</td>
                   <td><Badge status={s.account_status === "active" ? "available" : "unavailable"}>{s.account_status}</Badge></td>
                   <td className="actions">
                     <button onClick={() => setEditing(s)}>Edit</button>
                     <button onClick={() => setResetting(s)}>Reset password</button>
-                    {s.staff_id === me?.staff_id && <span className="muted small"> (you)</span>}
                   </td>
                 </tr>
               ))}

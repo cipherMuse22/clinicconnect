@@ -4,7 +4,11 @@ import { BrowserRouter } from "react-router-dom";
 
 import App from "./App";
 import { AuthProvider } from "./auth";
+import "@fontsource-variable/nunito";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./styles.css";
+import "./soft.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

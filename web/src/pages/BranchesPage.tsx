@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react";
 
 import { api, Branch, BranchServiceRow, DAY_NAMES, Hours, ServiceFull } from "../api";
 import { useAuth } from "../auth";
-import { Badge, Card, ErrorBox, errText, Loading, Modal, PageHeader, useAsync } from "../ui";
+import { Badge, Card, Empty, ErrorBox, errText, Loading, Modal, PageHeader, useAsync } from "../ui";
 
 const hhmm = (t: string) => t.slice(0, 5);
 
@@ -56,7 +56,7 @@ export default function BranchesPage() {
           <ServicesCard key={`s${current.branch_id}`} branchId={current.branch_id} onChanged={setMsg} />
         </>
       ) : (
-        <p className="muted">Pick a branch at the top right to manage its hours and services.</p>
+        <Empty icon="branch" title="Pick a branch">Use the branch picker at the top right to manage its hours and services.</Empty>
       )}
 
       {editing && (
@@ -197,7 +197,7 @@ function ServicesCard({ branchId, onChanged }: { branchId: number; onChanged: (m
         </>
       }
     >
-      {mine.loading ? <Loading /> : mine.error ? <ErrorBox message={mine.error} /> : (mine.data ?? []).length === 0 ? <p className="muted">No services yet. Add one above.</p> : (
+      {mine.loading ? <Loading /> : mine.error ? <ErrorBox message={mine.error} /> : (mine.data ?? []).length === 0 ? <Empty icon="service" title="No services yet">Add the first service this branch provides.</Empty> : (
         <table>
           <thead><tr><th>Service</th><th className="num">Minutes</th><th>Bookable</th><th></th></tr></thead>
           <tbody>

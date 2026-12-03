@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { api, BranchService, PatientHit, shortTime, Slot, StaffAppointment, todayIso } from "../api";
 import { useAuth } from "../auth";
-import { Badge, Card, ErrorBox, errText, Loading, Modal, PageHeader, useAsync } from "../ui";
+import { Badge, Card, Empty, ErrorBox, errText, Loading, Modal, PageHeader, useAsync } from "../ui";
 
 export default function SchedulePage() {
   const { branchId, has } = useAuth();
@@ -38,7 +38,7 @@ export default function SchedulePage() {
         ) : list.error ? (
           <ErrorBox message={list.error} onRetry={() => void list.reload()} />
         ) : rows.length === 0 ? (
-          <p className="muted">No appointments on this day.</p>
+          <Empty icon="calendar" title="No appointments on this day">{canBook ? "Book one for a patient, or pick another date." : "Pick another date to see its bookings."}</Empty>
         ) : (
           <table>
             <thead>
@@ -119,7 +119,7 @@ function BookModal({ branchId, onClose, onBooked }: { branchId: number; onClose:
             <input placeholder="Name, phone or membership no. (min 3 letters)" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void search()} style={{ flex: 1 }} />
             <button onClick={() => void search()} disabled={q.trim().length < 3}>Search</button>
           </div>
-          {hits && hits.length === 0 && <p className="muted">No patients found.</p>}
+          {hits && hits.length === 0 && <p className="muted">No patients found. Check the spelling, or try a phone number.</p>}
           <ul className="list">
             {hits?.map((h) => (
               <li key={h.patient_id}>

@@ -2,9 +2,9 @@ import { FormEvent, useState } from "react";
 
 import { api, Item, StockRow } from "../api";
 import { useAuth } from "../auth";
-import { Badge, Card, ErrorBox, errText, Loading, Modal, PageHeader, useAsync } from "../ui";
+import { Badge, Card, Empty, ErrorBox, errText, Loading, Modal, PageHeader, useAsync } from "../ui";
 
-type MovementType = "received" | "used" | "adjusted";
+type MovementType = "set" | "received" | "used" | "adjusted";
 
 export default function InventoryPage() {
   const { branchId, has } = useAuth();
@@ -31,7 +31,7 @@ export default function InventoryPage() {
         ) : stock.error ? (
           <ErrorBox message={stock.error} onRetry={() => void stock.reload()} />
         ) : rows.length === 0 ? (
-          <p className="muted">{onlyLow ? "Nothing is low on stock." : "No stock records for this branch yet."}</p>
+          <Empty icon="inventory" title={onlyLow ? "Nothing is low on stock" : "No stock records yet"}>{onlyLow ? "Every item is above its minimum level." : "Add the first item to start tracking this branch's stock."}</Empty>
         ) : (
           <table>
             <thead>
@@ -45,7 +45,7 @@ export default function InventoryPage() {
                   <td className="num"><strong>{r.quantity}</strong> {r.unit}</td>
                   <td className="num">{r.minimum_quantity}</td>
                   <td>{r.low_stock ? <Badge status="low">Low stock</Badge> : <Badge status={r.availability_status} />}</td>
-                  <td className="actions">{editor && <button onClick={() => setMove(r)}>Update stock</button>}</td>
+                  <td className="actions">{editor && <button onClick={() => setMove(r)}>Update</button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -81,7 +81,7 @@ export default function InventoryPage() {
 }
 
 function MovementModal({ branchId, row, onClose, onDone }: { branchId: number; row: StockRow; onClose: () => void; onDone: (m: string) => void }) {
-  const [type, setType] = useState<MovementType>("received");
+  const [type, setType] = useState<MovementType>("set");
   const [qty, setQty] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -90,11 +90,13 @@ function MovementModal({ branchId, row, onClose, onDone }: { branchId: number; r
     e.preventDefault();
     setError(null);
     try {
-      const r = await api.post<{ quantity_after: number }>(`/branches/${branchId}/stock/${row.item_id}/movements`, {
-        movement_type: type,
-        quantity: Number(qty),
-        reason: reason.trim() || null,
-      });
+      // "Set the total" is sent as a count correction of (new total - current), so history stays accurate.
+      const body =
+        type === "set"
+          ? { movement_type: "adjusted", quantity: Number(qty) - row.quantity, reason: reason.trim() || "Stock count" }
+          : { movement_type: type, quantity: Number(qty), reason: reason.trim() || null };
+      if (body.quantity === 0) return setError("That is already the current total. Nothing to change.");
+      const r = await api.post<{ quantity_after: number }>(`/branches/${branchId}/stock/${row.item_id}/movements`, body);
       onDone(`${row.item_name}: now ${r.quantity_after} ${row.unit}.`);
     } catch (err) {
       setError(errText(err));
@@ -108,14 +110,22 @@ function MovementModal({ branchId, row, onClose, onDone }: { branchId: number; r
         <p className="muted">Currently {row.quantity} {row.unit}.</p>
         <label>What happened?
           <select value={type} onChange={(e) => setType(e.target.value as MovementType)}>
-            <option value="received">Stock received (adds)</option>
-            <option value="used">Stock used (removes)</option>
-            <option value="adjusted">Stock count correction (+ or -)</option>
+            <option value="set">Set the total (count what is on the shelf)</option>
+            <option value="received">Stock received (adds to the total)</option>
+            <option value="used">Stock used (takes away from the total)</option>
+            <option value="adjusted">Correction (add or remove a small difference)</option>
           </select>
         </label>
-        <label>Quantity{type === "adjusted" ? " (use a minus to remove)" : ""}
-          <input type="number" value={qty} onChange={(e) => setQty(e.target.value)} min={type === "adjusted" ? undefined : 1} required />
+        <label>{type === "set" ? `New total (${row.unit})` : type === "adjusted" ? "Difference (use a minus to remove)" : `How many ${row.unit}?`}
+          <input type="number" value={qty} onChange={(e) => setQty(e.target.value)} min={type === "adjusted" ? undefined : type === "set" ? 0 : 1} required />
         </label>
+        {qty !== "" && (
+          <p className="stock-preview">
+            {row.quantity} {type === "set" ? "→" : type === "received" ? "+" : type === "used" ? "−" : "±"}{" "}
+            {type === "set" ? "" : `${Math.abs(Number(qty))} → `}
+            <strong>{Math.max(0, type === "set" ? Number(qty) : type === "received" ? row.quantity + Number(qty) : type === "used" ? row.quantity - Number(qty) : row.quantity + Number(qty))} {row.unit}</strong> after saving
+          </p>
+        )}
         <label>Reason{type === "adjusted" ? " (required)" : " (optional)"}
           <input value={reason} onChange={(e) => setReason(e.target.value)} required={type === "adjusted"} />
         </label>

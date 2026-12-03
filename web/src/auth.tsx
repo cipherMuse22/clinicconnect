@@ -25,6 +25,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const logout = useCallback(() => {
+    const refresh = tokenStore.refresh();
+    if (refresh) void api.post("/auth/logout", { refresh_token: refresh }).catch(() => {}); // end the session on the server too
     tokenStore.clear();
     setMe(null);
     setBranches([]);
@@ -69,8 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       has: (...roles) => !!me && roles.some((r) => me.role_names.includes(r)),
       login: async (email, password) => {
-        const t = await api.post<{ access_token: string }>("/auth/staff/login", { email: email.trim(), password });
-        tokenStore.set(t.access_token);
+        const t = await api.post<{ access_token: string; refresh_token?: string }>("/auth/staff/login", { email: email.trim(), password });
+        tokenStore.set(t.access_token, t.refresh_token);
         setNotice(null);
         await loadProfile();
       },

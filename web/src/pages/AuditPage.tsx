@@ -16,7 +16,7 @@ export default function AuditPage() {
   return (
     <>
       <PageHeader title="Audit log">
-        <input placeholder="Filter by action, e.g. staff or appointment" value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }} style={{ minWidth: 280 }} />
+        <input placeholder="Filter by action, e.g. staff or appointment" value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }} className="grow" aria-label="Filter the audit log" />
       </PageHeader>
       <Card>
         {log.loading && !log.data ? <Loading /> : log.error ? <ErrorBox message={log.error} onRetry={() => void log.reload()} /> : (
