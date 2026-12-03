@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
-import 'about_screen.dart';
 import 'appointments_screen.dart';
 import 'clinics_screen.dart';
 import 'home_screen.dart';
@@ -113,11 +112,6 @@ class _ShellState extends State<Shell> {
           _menuItem(Icons.local_hospital_outlined, 'Clinics', selected: _index == 2, onTap: () => go(2)),
           _menuItem(Icons.notifications_outlined, 'Alerts', selected: _index == 3, badge: _unread, onTap: () => go(3)),
           _menuItem(Icons.person_outline, 'My account', selected: _index == 4, onTap: () => go(4)),
-          const Padding(padding: EdgeInsets.fromLTRB(22, 16, 20, 6), child: Text('CLINIC', style: TextStyle(fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: kSubtle))),
-          _menuItem(Icons.info_outline, 'About ClinicConnect', selected: false, onTap: () {
-            Navigator.pop(context);
-            openAbout(context);
-          }),
           const Spacer(),
           const Divider(height: 1, color: kBorder),
           _menuItem(Icons.swap_horiz, 'Switch account', selected: false, onTap: () {

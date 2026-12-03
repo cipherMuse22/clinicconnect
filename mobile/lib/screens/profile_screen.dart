@@ -7,7 +7,6 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
-import 'about_screen.dart';
 
 class _Me {
   _Me(this.membership, this.qr);
@@ -90,16 +89,6 @@ class ProfileScreen extends StatelessWidget {
                 ]),
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: ListTile(
-            leading: const IconTile(icon: Icons.info_outline),
-            title: const Text('About ClinicConnect', style: TextStyle(fontWeight: FontWeight.w700, color: kNavy)),
-            subtitle: const Text('Who we are, what we offer, where to find us'),
-            trailing: const Icon(Icons.chevron_right, color: kSubtle),
-            onTap: () => openAbout(context),
           ),
         ),
         const SizedBox(height: 20),
