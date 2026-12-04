@@ -146,12 +146,16 @@ export default function LoginPage() {
               {busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "forgot" ? "Send reset code" : "Change password"}
             </button>
             {mode === "login" ? (
-              <button type="button" className="link" onClick={() => { setMode("forgot"); setError(null); setInfo(null); }}>Forgot your password?</button>
+              <>
+                <button type="button" className="link" onClick={() => { setMode("forgot"); setError(null); setInfo(null); }}>Forgot your password?</button>
+                <div className="or-line"><span>New to ClinicConnect?</span></div>
+                <Link className="btn big wide" to="/register">Create a patient account</Link>
+              </>
             ) : (
               <button type="button" className="link" onClick={back}>Back to sign in</button>
             )}
           </form>
-          <p className="login-foot">New patient? <Link to="/register">Create an account</Link> · Staff accounts come from your clinic administrator.</p>
+          <p className="login-foot">Staff accounts are created by your clinic administrator.</p>
         </section>
       </div>
     </div>

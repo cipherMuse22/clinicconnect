@@ -131,3 +131,8 @@ button.danger-solid { background: var(--danger); border-color: var(--danger); }
   .p-visit-when { grid-column: 1 / -1; flex-direction: row; gap: 10px; }
   .reg-form .two { grid-template-columns: 1fr; }
 }
+
+/* sign-in page: the create-account button */
+.or-line { display: flex; align-items: center; gap: 12px; color: var(--subtle); font-size: 12.5px; margin: 2px 0; }
+.or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.btn.wide { width: 100%; justify-content: center; height: 46px; }
