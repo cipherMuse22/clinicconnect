@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     clinic_timezone: str = "Africa/Johannesburg"
     cancellation_cutoff_hours: int = 2  # patients cannot cancel or reschedule closer than this
     notification_channels: list[str] = ["in_app"]  # add "sms" and/or "email" once real providers exist
+    # Real sending. Leave the keys empty to keep sms/email simulated.
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_from_number: str = ""  # your Twilio number, e.g. +1555...
+    resend_api_key: str = ""
+    email_from: str = ""  # e.g. "ClinicConnect <onboarding@resend.dev>"
     reminder_hours_before: int = 24
     scheduler_enabled: bool = True
     scheduler_interval_minutes: int = 15
