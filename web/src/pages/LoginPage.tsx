@@ -91,7 +91,7 @@ export default function LoginPage() {
     setInfo(null);
   };
 
-  const title = mode === "login" ? "Welcome back" : mode === "forgot" ? "Reset your password" : "Enter your reset code";
+  const title = mode === "login" ? "Welcome" : mode === "forgot" ? "Reset your password" : "Enter your reset code";
   const sub = mode === "login" ? "Sign in to your ClinicConnect account." : mode === "forgot" ? "We will email you a one-time code." : "Check your email for the code, then choose a new password.";
   const field = (icon: IconName, input: JSX.Element, trailing?: JSX.Element, err?: string | null, ok?: boolean) => (
     <>
