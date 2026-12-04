@@ -2,16 +2,21 @@ export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost
 
 const TOKEN_KEY = "cc_staff_token";
 const REFRESH_KEY = "cc_staff_refresh";
+const KIND_KEY = "cc_kind";
 export const tokenStore = {
   get: () => sessionStorage.getItem(TOKEN_KEY),
   refresh: () => sessionStorage.getItem(REFRESH_KEY),
-  set: (access: string, refresh?: string | null) => {
+  /** Who is signed in on this tab: a staff member or a patient. */
+  kind: (): "staff" | "patient" => (sessionStorage.getItem(KIND_KEY) === "patient" ? "patient" : "staff"),
+  set: (access: string, refresh?: string | null, kind?: "staff" | "patient") => {
     sessionStorage.setItem(TOKEN_KEY, access);
     if (refresh) sessionStorage.setItem(REFRESH_KEY, refresh);
+    if (kind) sessionStorage.setItem(KIND_KEY, kind);
   },
   clear: () => {
     sessionStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(REFRESH_KEY);
+    sessionStorage.removeItem(KIND_KEY);
   },
 };
 
@@ -115,6 +120,61 @@ export const api = {
 // ---------- types (match the FastAPI schemas) ----------
 export type Role = "receptionist" | "nurse" | "doctor" | "clinic_manager" | "inventory_manager" | "system_admin";
 
+export interface PatientMe {
+  patient_id: number;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+}
+
+export interface Appointment {
+  appointment_id: number;
+  appointment_reference: string;
+  status: string;
+  branch_id: number;
+  branch_name: string;
+  service_id: number;
+  service_name: string;
+  slot_id: number;
+  slot_date: string;
+  start_time: string;
+  end_time: string;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+}
+
+export interface PatientQueue {
+  queue_id: number;
+  queue_number: number;
+  queue_status: string;
+  queue_date: string;
+  branch_id: number;
+  branch_name: string;
+  appointment_reference: string;
+  service_name: string;
+  appointment_time: string;
+  check_in_time: string;
+  people_ahead: number;
+  estimated_wait_minutes: number;
+}
+
+export interface Alert {
+  notification_id: number;
+  notification_type: string;
+  message: string;
+  appointment_id: number | null;
+  sent_at: string;
+  read: boolean;
+}
+
+export interface Membership {
+  membership_number: string;
+  qr_token: string;
+  issued_date: string;
+  status: string;
+}
+
 export interface Me {
   staff_id: number;
   first_name: string;
@@ -171,6 +231,7 @@ export const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"
 export interface BranchService {
   service_id: number;
   service_name: string;
+  estimated_duration_min: number;
   available: boolean;
   in_stock: boolean;
 }

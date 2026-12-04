@@ -9,6 +9,7 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./styles.css";
 import "./soft.css";
+import "./portal/portal.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

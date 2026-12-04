@@ -184,9 +184,10 @@ export default function Home() {
           <a href="#how" onClick={go}>How it works</a>
           <a href="#team" onClick={go}>Our team</a>
           <a href="#contact" onClick={go}>Contact</a>
-          <Link className="hbtn ghost mobile-only" to="/login">Staff sign in</Link>
+          <Link className="hbtn ghost mobile-only" to="/login">Sign in</Link>
         </nav>
-        <Link className="hbtn ghost desk-only" to="/login"><Icon name="lock" size={15} /> Staff sign in</Link>
+        <Link className="hbtn ghost desk-only" to="/register">Create account</Link>
+        <Link className="hbtn ghost desk-only" to="/login"><Icon name="lock" size={15} /> Sign in</Link>
         <button className="hburger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
           <Icon name={menu ? "x" : "menu"} size={22} />
         </button>

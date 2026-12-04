@@ -17,6 +17,15 @@ import ReportsPage from "./pages/ReportsPage";
 import SchedulePage from "./pages/SchedulePage";
 import ServicesPage from "./pages/ServicesPage";
 import StaffPage from "./pages/StaffPage";
+import RegisterPage from "./pages/RegisterPage";
+import AlertsPage from "./portal/AlertsPage";
+import BookPage from "./portal/BookPage";
+import CheckInPage from "./portal/CheckInPage";
+import ClinicsPage from "./portal/ClinicsPage";
+import PatientAccount from "./portal/PatientAccount";
+import PatientHome from "./portal/PatientHome";
+import PatientLayout from "./portal/PatientLayout";
+import VisitsPage from "./portal/VisitsPage";
 
 export interface NavItem {
   path: string;
@@ -49,11 +58,28 @@ export default function App() {
 }
 
 function Staff() {
-  const { me, loading, has } = useAuth();
+  const { me, patient, loading, has } = useAuth();
   const { pathname } = useLocation();
   if (loading) return <p className="muted center">Loading…</p>;
-  // Visitors see the public homepage; /login (or any staff URL) shows the sign-in.
-  if (!me) return pathname === "/" ? <Home /> : <LoginPage />;
+  // Visitors see the public homepage; /register makes a patient account; any other address shows the sign-in.
+  if (!me && !patient) return pathname === "/" ? <Home /> : pathname === "/register" ? <RegisterPage /> : <LoginPage />;
+  // A signed-in patient gets the patient pages. (Staff accounts never see these, and patients never see the dashboard.)
+  if (patient) {
+    return (
+      <Routes>
+        <Route element={<PatientLayout />}>
+          <Route index element={<PatientHome />} />
+          <Route path="book" element={<BookPage />} />
+          <Route path="visits" element={<VisitsPage />} />
+          <Route path="check-in" element={<CheckInPage />} />
+          <Route path="clinics" element={<ClinicsPage />} />
+          <Route path="alerts" element={<AlertsPage />} />
+          <Route path="account" element={<PatientAccount />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    );
+  }
   const allowed = NAV.filter((n) => has(...n.roles));
   return (
     <Routes>

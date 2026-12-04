@@ -169,6 +169,14 @@ def branch_check_in_qr(branch_id: int, db: Session = Depends(get_db), staff: Sta
     return Response(buf.getvalue(), media_type="image/png")
 
 
+@router.get("/branches/{branch_id}/check-in-code")
+def branch_check_in_code(branch_id: int, db: Session = Depends(get_db), staff: Staff = Depends(require_roles(*FRONT_DESK))):
+    """The same code as the QR, as text, for patients who check in from a web browser. Changes daily."""
+    _branch_or_404(db, branch_id)
+    ensure_branch_access(staff, branch_id)
+    return {"code": q.make_checkin_token(branch_id)}
+
+
 @router.get("/branches/{branch_id}/queue", response_model=list[StaffQueueOut])
 def branch_queue(
     branch_id: int, day: date | None = Query(default=None, alias="date"), db: Session = Depends(get_db),

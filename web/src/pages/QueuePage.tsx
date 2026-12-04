@@ -180,12 +180,21 @@ export default function QueuePage() {
 
 function QrModal({ branchId, onClose }: { branchId: number; onClose: () => void }) {
   const qr = useAsync(() => api.blobUrl(`/branches/${branchId}/check-in-qr.png`), [branchId]);
+  const code = useAsync(() => api.get<{ code: string }>(`/branches/${branchId}/check-in-code`), [branchId]);
+  const [copied, setCopied] = useState(false);
   return (
     <Modal title="Scan to check in" onClose={onClose}>
       <div className="qr-wrap">
         {qr.loading ? <Loading /> : qr.error ? <ErrorBox message={qr.error} /> : <img src={qr.data!} alt="Clinic check-in QR code" />}
       </div>
-      <p className="muted small">Patients scan this in the ClinicConnect app. The code changes every day, so show it from here instead of printing it.</p>
+      <p className="muted small">Patients scan this with their phone camera or in the ClinicConnect app. The code changes every day, so show it from here instead of printing it.</p>
+      {code.data && (
+        <div className="code-line">
+          <span className="muted small">Or tell patients who use the website to type this code:</span>
+          <code>{code.data.code}</code>
+          <button onClick={() => { void navigator.clipboard?.writeText(code.data!.code); setCopied(true); }}>{copied ? "Copied" : "Copy"}</button>
+        </div>
+      )}
     </Modal>
   );
 }

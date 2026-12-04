@@ -38,3 +38,6 @@ flutter run -d chrome --dart-define=API_BASE_URL=https://<your-api>.onrender.com
 - Never commit `.env`. Use a long random `SECRET_KEY` (Render generates one).
 - The free Postgres on Render expires after a period (currently ~30 days): re-create it or upgrade if you keep the demo online.
 - Fictional data only: no real patient information.
+
+## Patients and staff share one website
+There is a single sign-in page. Staff accounts go to the dashboard; patients (who create their own account with "Create account") go to the patient pages: book, visits, check-in and queue ticket, clinics, alerts, membership card. The Flutter app in `mobile/` is optional and is not deployed.

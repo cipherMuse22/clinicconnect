@@ -1,4 +1,5 @@
 import { FormEvent, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import { useForcedLight } from "../theme";
 
@@ -11,12 +12,13 @@ type Mode = "login" | "forgot" | "reset";
 
 export default function LoginPage() {
   useForcedLight();
-  const { login, notice } = useAuth();
+  const { signIn, notice } = useAuth();
+  const placed = (useLocation().state as { notice?: string; email?: string } | null) ?? {};
   const [mode, setMode] = useState<Mode>("login");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(placed.email ?? "");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [info, setInfo] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(placed.notice ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
@@ -51,14 +53,17 @@ export default function LoginPage() {
 
   const submitLogin = (e: FormEvent) => {
     e.preventDefault();
-    void run(() => login(email, password));
+    void run(async () => {
+      await signIn(email, password); // staff land on the dashboard, patients on their own pages
+    });
   };
 
   const submitForgot = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await api.post("/auth/password-reset/request", { email: email.trim(), account_type: "staff" });
-      setInfo("If that email has a staff account, a reset code has been sent. Enter it below.");
+      // The same form serves staff and patients, so ask for both. The answer never reveals which one exists.
+      await Promise.all(["staff", "patient"].map((t) => api.post("/auth/password-reset/request", { email: email.trim(), account_type: t }).catch(() => null)));
+      setInfo("If that email has an account, a reset code has been sent. Enter it below.");
       setPassword("");
       setMode("reset");
     });
@@ -67,7 +72,12 @@ export default function LoginPage() {
   const submitReset = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await api.post("/auth/password-reset/confirm", { email: email.trim(), account_type: "staff", code: code.trim(), new_password: password });
+      const body = { email: email.trim(), code: code.trim(), new_password: password };
+      try {
+        await api.post("/auth/password-reset/confirm", { ...body, account_type: "staff" });
+      } catch {
+        await api.post("/auth/password-reset/confirm", { ...body, account_type: "patient" });
+      }
       setInfo("Password changed. Sign in with your new password.");
       setPassword("");
       setCode("");
@@ -82,7 +92,7 @@ export default function LoginPage() {
   };
 
   const title = mode === "login" ? "Welcome back" : mode === "forgot" ? "Reset your password" : "Enter your reset code";
-  const sub = mode === "login" ? "Sign in to the staff dashboard." : mode === "forgot" ? "We will email you a one-time code." : "Check your email for the code, then choose a new password.";
+  const sub = mode === "login" ? "Sign in to your ClinicConnect account." : mode === "forgot" ? "We will email you a one-time code." : "Check your email for the code, then choose a new password.";
   const field = (icon: IconName, input: JSX.Element, trailing?: JSX.Element, err?: string | null, ok?: boolean) => (
     <>
       <span className={`field ${err ? "invalid" : ""} ${ok && !err ? "valid" : ""}`}>
@@ -141,7 +151,7 @@ export default function LoginPage() {
               <button type="button" className="link" onClick={back}>Back to sign in</button>
             )}
           </form>
-          <p className="login-foot">Need access? Ask your clinic administrator.</p>
+          <p className="login-foot">New patient? <Link to="/register">Create an account</Link> · Staff accounts come from your clinic administrator.</p>
         </section>
       </div>
     </div>
