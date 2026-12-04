@@ -37,7 +37,11 @@ export default function CheckInPage() {
     setBusy(true);
     setError(null);
     try {
-      await api.post("/me/check-in", { branch_token: tokenFrom(token), appointment_reference: ref || undefined });
+      let branchToken = tokenFrom(token);
+      // The code is "<clinic number>.<letters and digits>". If only the second part was typed, add the number from the chosen visit.
+      const chosen = todays.find((a) => a.appointment_reference === ref) ?? (todays.length === 1 ? todays[0] : undefined);
+      if (!branchToken.includes(".") && chosen) branchToken = `${chosen.branch_id}.${branchToken}`;
+      await api.post("/me/check-in", { branch_token: branchToken, appointment_reference: ref || undefined });
       setCode("");
       queue.reload(true);
       appts.reload(true);
@@ -83,6 +87,10 @@ export default function CheckInPage() {
   return (
     <>
       <section className="p-hero"><h1>Check in</h1><p>Arrived at the clinic? Scan the QR code at reception, or type the clinic code, to get your queue number.</p></section>
+      <div className="notice rule-note" role="note">
+        <Icon name="clock" size={18} />
+        <span><b>Check-in opens one hour before your appointment.</b> You can check in from then until 30 minutes after your slot ends. Earlier than that, the code will not work yet.</span>
+      </div>
       {queue.data && <Card><p className="muted">Your last ticket today is finished. Book another visit if you need one.</p><Link className="btn primary" to="/book">Book a visit</Link></Card>}
       <Card title="Today's visits">
         {appts.loading ? <Loading rows={1} /> : todays.length === 0 ? (
@@ -107,12 +115,12 @@ export default function CheckInPage() {
         )}
         <form className="p-code" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void submit(code); }}>
           <label>{canScan ? "Or type the clinic code" : "Clinic code (from the reception screen)"}
-            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="1.abcdef…" autoComplete="off" spellCheck={false} />
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="2.7d82cbb2d8ccb48e6a4c" autoComplete="off" spellCheck={false} />
           </label>
           <button className="primary" disabled={busy || !code.trim() || (todays.length > 1 && !ref)}>{busy ? "Please wait…" : "Check in"}</button>
         </form>
         {todays.length > 1 && !ref && <p className="muted small">You have several visits today. Choose which one above.</p>}
-        <p className="muted small">The code changes every day, so it only works when you are at the clinic.</p>
+        <p className="muted small">The code changes every day and belongs to one clinic, so it only works at that clinic, from about an hour before your visit. Reception can show it to you on their screen.</p>
       </Card>
     </>
   );

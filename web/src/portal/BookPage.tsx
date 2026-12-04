@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { Appointment, Branch, BranchService, Slot, api, todayIso } from "../api";
@@ -20,6 +20,15 @@ export default function BookPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Appointment | null>(null);
+
+  // After each choice, glide down to the next step so nobody has to hunt for it.
+  const serviceStep = useRef<HTMLDivElement>(null);
+  const timeStep = useRef<HTMLDivElement>(null);
+  const confirmBar = useRef<HTMLDivElement>(null);
+  const glide = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  useEffect(() => { if (pickedBranch) setTimeout(() => glide(serviceStep.current), 120); }, [pickedBranch?.branch_id]);
+  useEffect(() => { if (pickedService) setTimeout(() => glide(timeStep.current), 120); }, [pickedService?.service_id]);
+  useEffect(() => { if (slot) setTimeout(() => glide(confirmBar.current), 120); }, [slot?.slot_id]);
 
   const branches = useAsync(() => api.get<Branch[]>("/branches"), []);
   const services = useAsync(() => (branch ? api.get<BranchService[]>(`/branches/${branch.branch_id}/services`) : Promise.resolve([])), [branch?.branch_id]);
@@ -56,6 +65,7 @@ export default function BookPage() {
           <p><b>{done.service_name}</b> at {done.branch_name}</p>
           <p>{longDate(done.slot_date)} at {hhmm(done.start_time)}</p>
           <p className="muted">Your reference: <b>{done.appointment_reference}</b></p>
+          <p className="notice rule-note"><b>Remember:</b> check in from one hour before your appointment, using the clinic code at reception.</p>
           <div className="row center"><Link className="btn primary" to="/visits">My visits</Link><Link className="btn" to="/">Home</Link></div>
         </div>
       </Card>
@@ -83,7 +93,7 @@ export default function BookPage() {
       )}
 
       {!moving && branch && (
-        <Card title="2. Service">
+        <div ref={serviceStep} className="p-step"><Card title="2. Service">
           {services.loading ? <Loading rows={3} /> : (
             <div className="p-choices">
               {(services.data ?? []).map((s) => {
@@ -97,11 +107,11 @@ export default function BookPage() {
               })}
             </div>
           )}
-        </Card>
+        </Card></div>
       )}
 
       {branch && service && (
-        <Card title={moving ? "New day and time" : "3. Day and time"}>
+        <div ref={timeStep} className="p-step"><Card title={moving ? "New day and time" : "3. Day and time"}>
           <div className="p-days" role="group" aria-label="Day">
             {days.map((d) => <button key={d} className={d === day ? "on" : ""} onClick={() => { setDay(d); setSlot(null); }}><small>{weekdayShort(d)}</small><b>{dayNum(d)}</b></button>)}
           </div>
@@ -117,12 +127,12 @@ export default function BookPage() {
               ))}
             </div>
           )}
-          <div className="p-confirm">
+          <div className="p-confirm" ref={confirmBar}>
             <span className="muted">{slot ? `${service.service_name} · ${branch.branch_name} · ${longDate(day)} at ${hhmm(slot.start_time)}` : "Pick a time to continue."}</span>
             <button className="primary" disabled={!slot || busy} onClick={confirm}>{busy ? "Please wait…" : moving ? "Move visit" : "Confirm booking"}</button>
             {moving && <button onClick={() => navigate("/visits")}>Cancel</button>}
           </div>
-        </Card>
+        </Card></div>
       )}
     </>
   );
