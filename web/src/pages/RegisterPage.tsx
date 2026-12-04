@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const [consent, setConsent] = useState(false);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
@@ -80,7 +81,13 @@ export default function RegisterPage() {
             {input("date_of_birth", "Date of birth", { type: "date", max: today() })}
             {input("email", "Email", { type: "email", autoComplete: "email" })}
             {input("phone", "Cell number", { type: "tel", placeholder: "0821234567", autoComplete: "tel" })}
-            {input("password", "Password (8+ characters)", { type: "password", autoComplete: "new-password" })}
+            <label>Password (8+ characters)
+              <span className="field">
+                <input type={showPw ? "text" : "password"} value={f.password} onChange={set("password")} aria-invalid={!!show("password")} autoComplete="new-password" style={{ paddingLeft: 14 }} />
+                <button type="button" className="icon-btn pw-toggle" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Hide password" : "Show password"}><Icon name={showPw ? "eyeoff" : "eye"} size={18} /></button>
+              </span>
+              {show("password") && <small className="field-msg" role="alert"><Icon name="alert" size={14} /> {show("password")}</small>}
+            </label>
             <label className="consent">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
               <span>I accept the privacy notice and agree to my details being used to run my appointments.</span>

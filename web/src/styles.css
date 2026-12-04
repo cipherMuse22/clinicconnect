@@ -316,7 +316,7 @@ tr.low td { background: var(--warning-soft); }
 .field > svg { position: absolute; left: 12px; color: var(--subtle); pointer-events: none; transition: color .15s var(--ease); }
 .field input { width: 100%; padding-left: 38px; height: 42px; }
 .field:focus-within > svg { color: var(--primary); }
-.field .reveal { position: absolute; right: 3px; width: 36px; height: 36px; }
+.field .pw-toggle { position: absolute; right: 3px; width: 36px; height: 36px; }
 .field input[type="password"], .field input[type="text"] { padding-right: 40px; }
 .login-foot { font-size: 13px; color: var(--subtle); margin: 0; }
 

@@ -229,7 +229,7 @@ input:focus, select:focus, textarea:focus, .cform input:focus, .cform textarea:f
 .field input { padding: 12px 44px 12px 42px; height: 48px; }
 .field > svg:first-child { color: #64748b; left: 14px; }
 .field:focus-within > svg:first-child { color: var(--primary); }
-.field .reveal { right: 6px; color: #64748b; } .field .reveal:hover { color: var(--primary); background: var(--primary-soft); }
+.field .pw-toggle { right: 6px; color: #64748b; } .field .pw-toggle:hover { color: var(--primary); background: var(--primary-soft); }
 .field.invalid input { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.14); }
 .field.valid input { border-color: #16a34a; }
 .field .tick { position: absolute; right: 14px; color: #16a34a; }

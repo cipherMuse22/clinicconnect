@@ -136,7 +136,7 @@ export default function LoginPage() {
                 {field(
                   "lock",
                   <input type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => touch("password")} aria-invalid={!!pwErr} autoComplete="new-password" />,
-                  <button type="button" className="icon-btn reveal" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"}><Icon name={show ? "eyeoff" : "eye"} size={18} /></button>,
+                  <button type="button" className="icon-btn pw-toggle" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"}><Icon name={show ? "eyeoff" : "eye"} size={18} /></button>,
                   pwErr,
                   false,
                 )}
