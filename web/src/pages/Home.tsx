@@ -115,7 +115,7 @@ const TEAM = [
 
 const QUOTES = [
   { q: "I used to lose half a morning in a waiting room. Now I get a message when I should walk in. That's the whole review.", n: "Karabo M.", w: "Sandton branch" },
-  { q: "My mom's repeat scripts are never missed any more. The reminders alone are worth it.", n: "Priya N.", w: "Rosebank branch" },
+  { q: "My mom never misses an appointment any more. The reminders alone are worth it.", n: "Priya N.", w: "Rosebank branch" },
   { q: "Checked in with my phone, sat in the car, was called in 6 minutes later. Wild.", n: "Sipho D.", w: "Midrand branch" },
 ];
 
@@ -247,7 +247,7 @@ export default function Home() {
               <ul className="ticks">
                 <li><Icon name="check" size={16} /> Live queue you can watch from the car or the coffee shop</li>
                 <li><Icon name="check" size={16} /> One record across all branches, so you never repeat yourself</li>
-                <li><Icon name="check" size={16} /> Reminders for visits and repeat scripts, in your language</li>
+                <li><Icon name="check" size={16} /> Reminders before your visit, so you never miss an appointment</li>
               </ul>
             </Reveal>
           </div>
