@@ -41,3 +41,8 @@ flutter run -d chrome --dart-define=API_BASE_URL=https://<your-api>.onrender.com
 
 ## Patients and staff share one website
 There is a single sign-in page. Staff accounts go to the dashboard; patients (who create their own account with "Create account") go to the patient pages: book, visits, check-in and queue ticket, clinics, alerts, membership card. The Flutter app in `mobile/` is optional and is not deployed.
+
+## Real email (password-reset codes) and SMS
+Until keys are set, emails and SMS are simulated: the text is written to the API log (Render → clinicconnect-api → Logs), which is where a reset code appears.
+- **Email:** create a free account at resend.com, make an API key, then in Render → clinicconnect-api → Environment add `RESEND_API_KEY` and `EMAIL_FROM` (e.g. `ClinicConnect <onboarding@resend.dev>`). Without a verified domain, Resend only delivers to the email address you signed up with.
+- **SMS:** Twilio. Add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` and set `NOTIFICATION_CHANNELS` to `["in_app","sms"]`. Trial accounts only message numbers you have verified.

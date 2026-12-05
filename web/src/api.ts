@@ -51,7 +51,7 @@ interface TokenPair {
 }
 
 // Sign-in, refresh, logout and reset calls never trigger a refresh. /auth/staff/me does.
-const NO_REFRESH = /^\/auth\/(staff\/login|login|register|refresh|logout|password-reset)/;
+const NO_REFRESH = /^\/auth\/(staff\/login|login|signin|register|refresh|logout|password-reset)/;
 
 // Several requests can hit "expired" at the same moment. They share one refresh call, because every
 // refresh token works only once.

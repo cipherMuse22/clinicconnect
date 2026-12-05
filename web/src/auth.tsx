@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import { api, ApiError, Branch, Me, PatientMe, Role, setUnauthorizedHandler, tokenStore } from "./api";
+import { api, Branch, Me, PatientMe, Role, setUnauthorizedHandler, tokenStore } from "./api";
 
 interface AuthValue {
   me: Me | null; // signed-in staff member
@@ -80,27 +80,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       has: (...roles) => !!me && roles.some((r) => me.role_names.includes(r)),
       signIn: async (email, password) => {
-        const creds = { email: email.trim(), password };
-        type Tokens = { access_token: string; refresh_token?: string };
-        let kind: "staff" | "patient" = "staff";
-        let t: Tokens;
-        try {
-          t = await api.post<Tokens>("/auth/staff/login", creds);
-        } catch (e) {
-          // Not a staff account (or wrong password): try the patient account. A lock-out message is shown as it is.
-          if (!(e instanceof ApiError) || e.status === 429 || e.status === 0) throw e;
-          try {
-            t = await api.post<Tokens>("/auth/login", creds);
-            kind = "patient";
-          } catch (e2) {
-            throw e2 instanceof ApiError && e2.status === 401 ? e : e2;
-          }
-        }
-        tokenStore.set(t.access_token, t.refresh_token, kind);
+        // One call: the API works out whether this is a staff member or a patient, and counts a wrong password once.
+        const t = await api.post<{ access_token: string; refresh_token?: string; kind: "staff" | "patient" }>("/auth/signin", { email: email.trim(), password });
+        tokenStore.set(t.access_token, t.refresh_token, t.kind);
         setNotice(null);
-        if (kind === "patient") await loadPatient();
+        if (t.kind === "patient") await loadPatient();
         else await loadProfile();
-        return kind;
+        return t.kind;
       },
       refresh: loadProfile,
       logout,

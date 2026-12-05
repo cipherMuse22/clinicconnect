@@ -97,6 +97,10 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+class SignInResponse(TokenResponse):
+    kind: Literal["staff", "patient"]  # which pages the website should open
+
+
 class MembershipOut(BaseModel):
     membership_number: str
     qr_token: str

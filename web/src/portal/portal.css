@@ -120,16 +120,19 @@ button.danger-solid { background: var(--danger); border-color: var(--danger); }
 .reg-form label.consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; }
 .reg-form .consent input { margin-top: 3px; }
 
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .p-top-in { height: 56px; padding: 0 14px; }
   .p-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; justify-content: space-around; gap: 0; background: #fff; border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
   .p-tabs a { flex-direction: column; gap: 2px; padding: 4px 6px; border-radius: 10px; font-size: 11px; min-width: 52px; }
   .p-main { padding: 18px 14px 90px; }
   .p-foot { padding-bottom: 80px; }
+}
+@media (max-width: 760px) {
   .p-actions { grid-template-columns: 1fr; }
   .p-visit { grid-template-columns: 1fr auto; }
   .p-visit-when { grid-column: 1 / -1; flex-direction: row; gap: 10px; }
   .reg-form .two { grid-template-columns: 1fr; }
+}
 }
 
 /* sign-in page: the create-account button */
@@ -144,3 +147,34 @@ button.danger-solid { background: var(--danger); border-color: var(--danger); }
 
 .rule-note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; text-align: left; }
 .rule-note svg { flex: none; margin-top: 2px; }
+
+.topbar .welcome { color: var(--primary-hover); font-weight: 700; }
+
+/* ---------- every screen size ---------- */
+/* public homepage: the menu folds into the burger on tablets too */
+@media (max-width: 900px) {
+  .desk-only { display: none; } .mobile-only, .hnav .mobile-only { display: inline-flex; } .hnav .desk-only { display: none; }
+  .hburger { display: block; }
+  .hnav nav { position: fixed; inset: 58px 0 auto 0; flex-direction: column; padding: 12px 20px 20px; background: #fff; box-shadow: 0 20px 30px -20px rgba(40,80,70,.4); transform: translateY(-120%); transition: transform .3s; margin: 0; gap: 0; }
+  .hnav nav.open { transform: none; }
+  .hnav nav a { padding: 14px 4px; font-size: 16px; color: var(--text); }
+  .hnav nav .hbtn { margin-top: 10px; }
+}
+/* waiting-room board on a small screen (it is made for a TV, but must not break on a phone) */
+@media (max-width: 700px) {
+  .board { padding: 18px 16px; gap: 16px; }
+  .board header { flex-wrap: wrap; }
+  .board-grid { grid-template-columns: 1fr; }
+  .board-branch { font-size: 16px; }
+  .board-clock span { font-size: 28px; }
+}
+/* long words and numbers never push a page wider than the screen */
+.p-main, .content { overflow-wrap: anywhere; }
+
+/* staff pages on a phone: keep ticket numbers and units on one line, and still show the welcome */
+.tkt-num, .tkt-tag, .figures span, .figures small, .stage-ticket { white-space: nowrap; }
+@media (max-width: 640px) {
+  .topbar .date { display: block !important; font-size: 11.5px; line-height: 1.2; }
+  .topbar .date .today { display: none; }
+  .tkt-num { font-size: 22px; }
+}

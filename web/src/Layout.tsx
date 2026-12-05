@@ -15,6 +15,15 @@ const ROLE_LABEL: Record<string, string> = {
   system_admin: "System admin",
 };
 
+/** "Dr Mercy", "Nurse Mpho": staff are greeted by their job, patients (who have their own pages) by first name. */
+const TITLE: [string, string][] = [
+  ["doctor", "Dr"], ["nurse", "Nurse"], ["clinic_manager", "Manager"], ["system_admin", "Admin"], ["receptionist", "Receptionist"], ["inventory_manager", "Stock controller"],
+];
+export function greetingName(roles: string[] | undefined, first: string | undefined): string {
+  const t = TITLE.find(([r]) => roles?.includes(r))?.[1];
+  return [t, first].filter(Boolean).join(" ");
+}
+
 /** On phones, header tables become stacked rows. This tags each cell with its column title for the CSS. */
 function useStackedTables() {
   useEffect(() => {
@@ -145,7 +154,7 @@ export default function Layout({ items }: { items: NavItem[] }) {
             <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><Icon name="menu" /></button>
             <div>
               <h2>{title}</h2>
-              <span className="date">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</span>
+              <span className="date"><b className="welcome">Welcome, {greetingName(me?.role_names, me?.first_name)}</b><span className="today"> · {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</span></span>
             </div>
           </div>
           <div className="row">

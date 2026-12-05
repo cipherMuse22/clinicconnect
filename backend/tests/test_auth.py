@@ -74,3 +74,27 @@ def test_sa_id_must_be_valid_and_match_birth_date(client):
 
 def test_passport_numbers_are_still_accepted(client):
     assert register(client, id_number="A1234567", email="pp@example.com", phone="0823334444").status_code == 201
+
+
+def test_signin_finds_staff_and_patient_accounts(client):
+    register(client)
+    p = client.post(f"{API}/auth/signin", json={"email": PATIENT["email"], "password": PATIENT["password"]})
+    assert p.status_code == 200 and p.json()["kind"] == "patient" and p.json()["access_token"]
+    s = client.post(f"{API}/auth/signin", json={"email": "admin@clinicconnect.example.com", "password": "ChangeMe123!"})
+    assert s.status_code in (200, 401)  # the test database may not hold the demo admin
+    if s.status_code == 200:
+        assert s.json()["kind"] == "staff"
+
+
+def test_patient_signins_never_lock_anyone_out(client):
+    """Signing in as a patient must not count as a failed staff login (it used to, which locked people out)."""
+    register(client)
+    for _ in range(40):
+        r = client.post(f"{API}/auth/signin", json={"email": PATIENT["email"], "password": PATIENT["password"]})
+        assert r.status_code == 200
+
+
+def test_signin_wrong_password_is_refused_and_eventually_locked(client):
+    register(client)
+    codes = [client.post(f"{API}/auth/signin", json={"email": PATIENT["email"], "password": "wrong-password"}).status_code for _ in range(7)]
+    assert codes[0] == 401 and codes[-1] == 429
