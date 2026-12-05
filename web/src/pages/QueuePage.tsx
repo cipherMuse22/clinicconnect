@@ -1,6 +1,7 @@
+import { greetingName } from "../titles";
 import { FormEvent, useState } from "react";
 
-import { api, QueueRow, shortTime, ticket, todayIso } from "../api";
+import { api, QueueRow, shortTime, StaffAppointment, ticket, todayIso } from "../api";
 import { useAuth } from "../auth";
 import { Icon } from "../icons";
 import { Avatar, Badge, Card, Empty, ErrorBox, errText, Loading, Modal, Num, useAsync } from "../ui";
@@ -16,6 +17,10 @@ export default function QueuePage() {
   // Refreshes by itself every 10 seconds so the room stays up to date.
   const q = useAsync(() => api.get<QueueRow[]>(`/branches/${branchId}/queue`, { date: todayIso() }), [branchId], 10000);
 
+  // Everyone booked for today who has not checked in yet, with their reference, so reception never has to ask for it.
+  const booked = useAsync(() => api.get<StaffAppointment[]>(`/branches/${branchId}/appointments`, { date: todayIso() }), [branchId], 10000);
+  const expected = (booked.data ?? []).filter((a) => a.status === "booked").sort((a, b) => a.start_time.localeCompare(b.start_time));
+
   async function act(fn: () => Promise<unknown>, ok?: string) {
     setMsg(null);
     try {
@@ -25,6 +30,7 @@ export default function QueuePage() {
       setMsg(errText(e));
     }
     void q.reload(true);
+    void booked.reload(true);
   }
 
   async function checkIn(e: FormEvent) {
@@ -54,7 +60,7 @@ export default function QueuePage() {
       <header className="briefing">
         <div>
           <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1>{greeting}{me?.first_name ? `, ${me.first_name}` : ""}.</h1>
+          <h1>{greeting}{me?.first_name ? `, ${greetingName(me.role_names, me.first_name)}` : ""}.</h1>
           <p className="muted">{summary}</p>
         </div>
         <dl className="figures">
@@ -113,6 +119,32 @@ export default function QueuePage() {
           </section>
         )}
       </div>
+
+      <Card
+        title={`Booked today, not checked in yet${expected.length ? ` (${expected.length})` : ""}`}
+        actions={<span className="muted small">Updates every 10 seconds</span>}
+      >
+        {booked.loading && !booked.data ? <Loading rows={2} /> : expected.length === 0 ? (
+          <Empty icon="calendar" title="Nobody is waiting to check in">Everyone booked for today has checked in, or no visits are booked yet.</Empty>
+        ) : (
+          <table>
+            <thead><tr><th>Time</th><th>Patient</th><th>Service</th><th>Reference</th><th></th></tr></thead>
+            <tbody>
+              {expected.map((a) => (
+                <tr key={a.appointment_id}>
+                  <td>{shortTime(a.start_time)}</td>
+                  <td>{a.patient_name}<div className="muted small">{a.patient_phone}</div></td>
+                  <td>{a.service_name}</td>
+                  <td><b>{a.appointment_reference}</b></td>
+                  <td className="actions">
+                    {isFront && <button className="primary sm" onClick={() => void act(() => api.post(`/branches/${branchId}/check-in`, { appointment_reference: a.appointment_reference }), `${a.patient_name} checked in.`)}>Check in</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
 
       {waiting.length > 0 && (
         <section className="lane" aria-label="Waiting patients">

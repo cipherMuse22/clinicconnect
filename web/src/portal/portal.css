@@ -148,7 +148,6 @@ button.danger-solid { background: var(--danger); border-color: var(--danger); }
 .rule-note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; text-align: left; }
 .rule-note svg { flex: none; margin-top: 2px; }
 
-.topbar .welcome { color: var(--primary-hover); font-weight: 700; }
 
 /* ---------- every screen size ---------- */
 /* public homepage: the menu folds into the burger on tablets too */
@@ -174,7 +173,8 @@ button.danger-solid { background: var(--danger); border-color: var(--danger); }
 /* staff pages on a phone: keep ticket numbers and units on one line, and still show the welcome */
 .tkt-num, .tkt-tag, .figures span, .figures small, .stage-ticket { white-space: nowrap; }
 @media (max-width: 640px) {
-  .topbar .date { display: block !important; font-size: 11.5px; line-height: 1.2; }
-  .topbar .date .today { display: none; }
   .tkt-num { font-size: 22px; }
 }
+
+table td.actions button.primary.sm { background: var(--primary); color: #fff; border: 1px solid var(--primary); height: 32px; padding: 0 14px; border-radius: 999px; font-weight: 700; }
+table td.actions button.primary.sm:hover { background: var(--primary-hover); }
