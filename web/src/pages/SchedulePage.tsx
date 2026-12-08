@@ -3,15 +3,19 @@ import { useState } from "react";
 import { api, BranchService, PatientHit, shortTime, Slot, StaffAppointment, todayIso } from "../api";
 import { useAuth } from "../auth";
 import { Badge, Card, Empty, ErrorBox, errText, Loading, Modal, PageHeader, useAsync } from "../ui";
+import CalendarView, { CalMode, labelFor, rangeFor, stepDate } from "./CalendarView";
 
 export default function SchedulePage() {
   const { branchId, has } = useAuth();
   const [date, setDate] = useState(todayIso());
+  // Doctors, managers and admins plan ahead, so they open on the week; everyone else opens on today's list.
+  const [mode, setMode] = useState<CalMode>(has("doctor", "clinic_manager", "system_admin") ? "week" : "day");
   const [msg, setMsg] = useState<string | null>(null);
   const [booking, setBooking] = useState(false);
   const canBook = has("receptionist", "clinic_manager", "system_admin");
 
-  const list = useAsync(() => api.get<StaffAppointment[]>(`/branches/${branchId}/appointments`, { date }), [branchId, date]);
+  const [from, to] = rangeFor(mode, date);
+  const list = useAsync(() => api.get<StaffAppointment[]>(`/branches/${branchId}/appointments`, mode === "day" ? { date } : { date: from, to }), [branchId, mode, from, to]);
 
   async function cancel(a: StaffAppointment) {
     if (!window.confirm(`Cancel ${a.patient_name}'s ${a.service_name} at ${shortTime(a.start_time)}?`)) return;
@@ -28,10 +32,26 @@ export default function SchedulePage() {
   return (
     <>
       <PageHeader title="Schedule">
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <div className="seg" role="tablist" aria-label="Calendar view">
+          {(["day", "week", "month"] as CalMode[]).map((m) => (
+            <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? "on" : ""} onClick={() => setMode(m)}>{m === "day" ? "Day" : m === "week" ? "Week" : "Month"}</button>
+          ))}
+        </div>
         {canBook && <button className="primary" onClick={() => setBooking(true)}>Book for a patient</button>}
       </PageHeader>
       {msg && <div className="notice">{msg}</div>}
+      <div className="cal-nav">
+        <button aria-label="Previous" onClick={() => setDate(stepDate(mode, date, -1))}>‹</button>
+        <strong>{labelFor(mode, date)}</strong>
+        <button aria-label="Next" onClick={() => setDate(stepDate(mode, date, 1))}>›</button>
+        <button onClick={() => setDate(todayIso())}>Today</button>
+        {mode === "day" && <input type="date" aria-label="Pick a date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />}
+      </div>
+      {mode !== "day" ? (
+        list.loading && !list.data ? <Loading /> : list.error ? <ErrorBox message={list.error} onRetry={() => void list.reload()} /> : (
+          <CalendarView mode={mode} date={date} rows={rows} onPick={(d) => { setDate(d); setMode("day"); }} />
+        )
+      ) : (
       <Card>
         {list.loading ? (
           <Loading />
@@ -61,6 +81,7 @@ export default function SchedulePage() {
           </table>
         )}
       </Card>
+      )}
       {booking && (
         <BookModal
           branchId={branchId!}
