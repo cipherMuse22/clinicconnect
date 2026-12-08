@@ -92,8 +92,7 @@ export default function CalendarView({ mode, date, rows, onPick }: { mode: "week
                     {list.map((a) => (
                       <li key={a.appointment_id} className={a.status}>
                         <b>{shortTime(a.start_time)}</b>
-                        <span>{a.patient_name}<small>{a.service_name} · {STATUS_WORD[a.status] ?? a.status}</small>
-                          <small>Ref {a.appointment_reference}</small></span>
+                        <span>{a.patient_name}<small>{a.service_name} · {STATUS_WORD[a.status] ?? a.status}</small></span>
                       </li>
                     ))}
                   </ul>

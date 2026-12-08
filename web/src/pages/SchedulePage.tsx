@@ -8,8 +8,8 @@ import CalendarView, { CalMode, labelFor, rangeFor, stepDate } from "./CalendarV
 export default function SchedulePage() {
   const { branchId, has } = useAuth();
   const [date, setDate] = useState(todayIso());
-  // Doctors, managers and admins plan ahead, so they open on the week; everyone else opens on today's list.
-  const [mode, setMode] = useState<CalMode>(has("doctor", "clinic_manager", "system_admin") ? "week" : "day");
+  // Doctors plan ahead, so they open on the week; everyone else opens on today's list.
+  const [mode, setMode] = useState<CalMode>(has("doctor") && !has("receptionist", "clinic_manager", "system_admin") ? "week" : "day");
   const [msg, setMsg] = useState<string | null>(null);
   const [booking, setBooking] = useState(false);
   const canBook = has("receptionist", "clinic_manager", "system_admin");

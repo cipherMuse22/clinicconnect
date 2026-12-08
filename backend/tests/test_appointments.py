@@ -327,3 +327,18 @@ def test_slot_generation_validation_and_closed_days(client, world):
     r = client.post(f"{API}/branches/1/slots/generate", json={**base, "from_date": d.isoformat(), "to_date": d.isoformat()}, headers=adm)
     assert r.json() == {"created": 0}
     assert client.post(f"{API}/branches/1/slots/generate", json={"service_id": 999, "from_date": d.isoformat(), "to_date": d.isoformat()}, headers=adm).status_code == 404
+
+
+def test_doctor_can_load_a_week_of_appointments(client, world):
+    from datetime import timedelta
+
+    doctor = staff_headers(client, world["db"], "dr@clinic.example.com", "doctor", branch_ids=(1,))
+    slot = first_slot(world, client)
+    assert book(client, patient(client, 1), slot["slot_id"]).status_code == 201
+    day = world["date"]
+    week = client.get(f"{API}/branches/1/appointments", params={"date": day.isoformat(), "to": (day + timedelta(days=6)).isoformat()}, headers=doctor)
+    assert week.status_code == 200 and len(week.json()) == 1 and week.json()[0]["slot_date"] == day.isoformat()
+    elsewhere = client.get(f"{API}/branches/1/appointments", params={"date": (day + timedelta(days=1)).isoformat(), "to": (day + timedelta(days=6)).isoformat()}, headers=doctor)
+    assert elsewhere.json() == []
+    too_long = client.get(f"{API}/branches/1/appointments", params={"date": day.isoformat(), "to": (day + timedelta(days=60)).isoformat()}, headers=doctor)
+    assert too_long.status_code == 422

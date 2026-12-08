@@ -249,20 +249,25 @@ def book_for_patient(
 def branch_schedule(
     branch_id: int,
     day: date | None = Query(default=None, alias="date"),
+    day_to: date | None = Query(default=None, alias="to"),
     db: Session = Depends(get_db),
     staff: Staff = Depends(require_roles("receptionist", "nurse", "doctor", "clinic_manager", "system_admin")),
 ):
-    """Appointments for one branch on one day (defaults to today). Contains no clinical information."""
+    """Appointments for one branch on one day (defaults to today), or on every day from `date` to `to` (at most 42 days,
+    for the weekly and monthly calendars). Contains no clinical information."""
     if db.get(Branch, branch_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Branch not found")
     ensure_branch_access(staff, branch_id)
     day = day or svc.now_local().date()
+    last = day_to or day
+    if last < day or (last - day).days > 41:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Choose a range of at most 42 days")
     rows = db.scalars(
         select(Appointment)
         .join(AppointmentSlot, AppointmentSlot.slot_id == Appointment.slot_id)
         .join(BranchService, BranchService.branch_service_id == AppointmentSlot.branch_service_id)
-        .where(BranchService.branch_id == branch_id, AppointmentSlot.slot_date == day)
-        .order_by(AppointmentSlot.start_time, Appointment.appointment_id)
+        .where(BranchService.branch_id == branch_id, AppointmentSlot.slot_date >= day, AppointmentSlot.slot_date <= last)
+        .order_by(AppointmentSlot.slot_date, AppointmentSlot.start_time, Appointment.appointment_id)
     ).all()
     return [to_staff_out(a) for a in rows]
 
